@@ -312,7 +312,7 @@ header.top{align-items:stretch}
 .links #searchBtn[aria-expanded=true]:hover{color:#000}
 /* the divider in America's strip: the cities after it have a metro today */
 .strip .stripsep{flex:0 0 auto;width:84px;height:84px;display:flex;align-items:flex-end;padding:10px;background:#fff;color:var(--red);border-right:1px solid var(--red);font:italic 400 11px/1.15 "Helvetica Neue",Helvetica,Arial,sans-serif}
-/* no stage labels (1 · the ground, 2 · …, 3 · the diagram) over the animation */
+/* no stage labels (1 / the ground, 2 / …, 3 / the diagram) over the animation */
 .stage{display:none!important}
 /* BAR, BLACK AND WHITE (replaces the black bar with red): a white bar and strip, black type in capitals,
    hairline black rules. Hover turns the type red; the open or current item turns red with white type. */
@@ -359,7 +359,7 @@ input[type=search]{cursor:text}
       </div>
       <div class="hr">
         <button id="aboutBtn" class="hbtn" type="button" aria-expanded="false" aria-controls="about">about</button>
-        <div id="about" class="about pop" hidden><p id="aboutText">One metro network was grown across all of Japan, from today's cities outward, by rules measured on 53 real networks. Move the frame anywhere: it shows that piece of the network as a system map.</p><p class="cred">Anyang Zu · Drawing++, MIT Media Lab, 2026</p></div>
+        <div id="about" class="about pop" hidden><p id="aboutText">One metro network was grown across all of Japan, from today's cities outward, by rules measured on 53 real networks. Move the frame anywhere: it shows that piece of the network as a system map.</p><p class="cred">Anyang Zu / Drawing++, MIT Media Lab, 2026</p></div>
       </div>
     </nav>
     <span id="where" hidden>Japan</span>
@@ -367,6 +367,7 @@ input[type=search]{cursor:text}
       <a href="?c=jp" id="toJP" data-seed="3"><svg viewBox="0 0 240 120" aria-hidden="true"></svg><b>japan</b><small>explore</small></a>
       <a href="?c=usa" id="toUS" data-seed="11"><svg viewBox="0 0 240 120" aria-hidden="true"></svg><b>america</b><small>explore</small></a>
       <a href="?c=nl" id="toNL" data-seed="5"><svg viewBox="0 0 240 120" aria-hidden="true"></svg><b>netherlands</b><small>explore</small></a>
+      <a href="?c=nz" id="toNZ" data-seed="13"><svg viewBox="0 0 240 120" aria-hidden="true"></svg><b>new zealand</b><small>explore</small></a>
       <span class="soon" data-seed="8"><svg viewBox="0 0 240 120" aria-hidden="true"></svg><b>china</b><small>coming soon</small></span>
     </nav>
   </header>
@@ -434,9 +435,10 @@ const VARIANTS = {
 };
 const SCHEM = VARIANTS[QS.get("v")] || VARIANTS.snap2;   // the default: snapped, carrying straight on, stations where they are
 // ?c=nl: the Netherlands (data_nl/, built by usa.py with COUNTRY=nl, on Japan's 0.5 km grid)
+// ?c=nz: New Zealand (data_nz/, built by usa.py with COUNTRY=nz, on the same 0.5 km grid)
 // no ?c= opens America (?c=jp for Japan)
-const CC = QS.get("c") || "usa", US = CC === "usa", NL = CC === "nl";
-const DIR = US ? "data_usa/" : NL ? "data_nl/" : "data/", NAME = US ? "America" : NL ? "Netherlands" : "Japan", HERE_ID = US ? "toUS" : NL ? "toNL" : "toJP";
+const CC = QS.get("c") || "usa", US = CC === "usa", NL = CC === "nl", NZ = CC === "nz";
+const DIR = US ? "data_usa/" : NL ? "data_nl/" : NZ ? "data_nz/" : "data/", NAME = US ? "America" : NL ? "Netherlands" : NZ ? "New Zealand" : "Japan", HERE_ID = US ? "toUS" : NL ? "toNL" : NZ ? "toNZ" : "toJP";
 // America's places in three groups, as the cities are today: no city rail at all (Austin has one commuter
 // line); light rail, streetcar, monorail or people mover only; a real metro (heavy rail). Within a group,
 // most grown lines first; Syracuse last of the first. The page opens on the first, San Antonio.
@@ -462,7 +464,11 @@ const PLACES_NL = [["Utrecht", 52.09, 5.12], ["Eindhoven", 51.44, 5.48], ["Groni
   ["Breda", 51.59, 4.78], ["Nijmegen", 51.84, 5.86], ["Arnhem", 51.98, 5.91], ["Haarlem", 52.38, 4.64], ["Leiden", 52.16, 4.49],
   ["Almere", 52.37, 5.22], ["Zwolle", 52.52, 6.09], ["Enschede", 52.22, 6.89], ["Maastricht", 50.85, 5.69],
   ["The Hague", 52.08, 4.31], ["Rotterdam", 51.92, 4.48], ["Amsterdam", 52.37, 4.89]];
-const PLACES = US ? PLACES_US : NL ? PLACES_NL : PLACES_JP;
+// New Zealand: no city has a metro (Auckland and Wellington have commuter trains only); biggest first
+const PLACES_NZ = [["Auckland", -36.85, 174.76], ["Wellington", -41.29, 174.78], ["Christchurch", -43.53, 172.63], ["Hamilton", -37.79, 175.28],
+  ["Tauranga", -37.69, 176.17], ["Dunedin", -45.87, 170.50], ["Palmerston North", -40.36, 175.61], ["Napier", -39.49, 176.91],
+  ["New Plymouth", -39.06, 174.08], ["Rotorua", -38.14, 176.25], ["Nelson", -41.27, 173.28], ["Invercargill", -46.41, 168.35], ["Whangarei", -35.73, 174.32]];
+const PLACES = US ? PLACES_US : NL ? PLACES_NL : NZ ? PLACES_NZ : PLACES_JP;
 document.getElementById(HERE_ID).setAttribute("aria-current", "page");
 if (QS.get("strip") === "b") document.body.classList.add("strip-b");
 document.querySelector(`#${HERE_ID} small`).textContent = "you are here";
@@ -592,6 +598,11 @@ if (US) {
   document.title = "Subway World Map: America";
   $("where").textContent = "America";
   $("aboutText").textContent = "Most big American cities have no metro. One network was grown across the 48 states, from today's cities outward, by rules measured on 53 real networks. Pick a city: it shows that city's system as a map.";
+}
+if (NZ) {
+  document.title = "Subway World Map: New Zealand";
+  $("where").textContent = "New Zealand";
+  $("aboutText").textContent = "No city in New Zealand has a metro. One network was grown across both islands, from today's cities outward, by rules measured on 53 real networks. Pick a city: it shows that city's system as a map.";
 }
 if (NL) {
   document.title = "Subway World Map: Netherlands";
@@ -738,12 +749,12 @@ function drawMap() {
   x.drawImage(sat, 0, 0);
   mapTiles(x, w, h);
   x.fillStyle = "rgba(5,8,12,.38)"; x.fillRect(0, 0, W.gw, W.gh);
-  // the grown network on the ground: everywhere a thin white hairline, so the country reads as one web;
+  // the grown network on the ground: everywhere a thin red hairline (the site's red), so the country reads as one web;
   // inside the frame each line in its poster colour (the same one it has on the map on the right), on a
   // dark casing so it holds against the satellite
   if (netPaths) {
     x.lineJoin = "round"; x.lineCap = "round";
-    x.strokeStyle = "rgba(255,255,255,.34)"; x.lineWidth = Math.max(0.3, 1.1 / view.s);
+    x.strokeStyle = "rgba(255,49,0,.62)"; x.lineWidth = Math.max(0.3, 1.2 / view.s);
     for (const p of netPaths.values()) x.stroke(p);
     if (G) {
       const k = kpc(frame.cy), hx = frame.S / 2 / k, hy = frame.SY / 2 / k;
@@ -853,11 +864,11 @@ function morph(svg, LW) {
   sc.style.transition = "none"; sc.style.opacity = 1;
   marks.opacity = 0; if (today) today.style.opacity = 0;
   paths.forEach((p, i) => { p.setAttribute("d", poly(geo[i])); p.setAttribute("stroke-width", LW * 0.55); p.style.visibility = "hidden"; });
-  st.textContent = "1 · The ground";
+  st.textContent = "1 / The ground";
   const later = (ms, f) => anim.timers.push(setTimeout(f, ms));
   // 2: the lines draw on, where they run on the ground
   later(900, () => {
-    st.textContent = "2 · The lines on the ground";
+    st.textContent = "2 / The lines on the ground";
     paths.forEach(p => { const L = p.getTotalLength(); p.style.transition = "none"; p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.style.visibility = ""; });
     svg.getBoundingClientRect();
     const gap = Math.min(0.08, 1.2 / paths.length);
@@ -865,7 +876,7 @@ function morph(svg, LW) {
   });
   // 3: each line straightens into the diagram while the ground fades to paper
   later(900 + 1000 + Math.min(1200, paths.length * 80) + 500, () => {
-    st.textContent = "3 · The diagram";
+    st.textContent = "3 / The diagram";
     paths.forEach(p => { p.style.transition = "none"; p.style.strokeDasharray = "none"; p.style.strokeDashoffset = 0; });
     const t0 = performance.now(), D = 1800, ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
     const step = now => {
@@ -1145,7 +1156,7 @@ function drawSystem(animate) {
   out.push(`<g class="key"><circle cx="${BOX0 + 8}" cy="${ky - 4}" r="6" fill="#fff" stroke="#141414" stroke-width="2.5"/><text x="${BOX0 + 20}" y="${ky}" ${kf}>Interchange</text>`
     + `<circle cx="${BOX0 + 140}" cy="${ky - 4}" r="8" fill="#141414"/><text x="${BOX0 + 140}" y="${ky}" text-anchor="middle" font-family='Helvetica Neue', Helvetica, Arial, sans-serif font-weight="800" font-size="9" fill="#fff">1</text><text x="${BOX0 + 154}" y="${ky}" ${kf}>Line ends</text>`
     + `<path d="M${BOX0 + 258},${ky - 4} L${BOX0 + 248},${ky - 11} L${BOX0 + 248},${ky + 3}Z" fill="#141414"/><text x="${BOX0 + 266}" y="${ky}" ${kf}>Carries on past the frame</text>`
-    + `<text x="${BOX0 + BOX}" y="${ky}" text-anchor="end" ${kf} fill="#777">${sizeText()}${SCHEM.fish ? ", centre enlarged" : ""}${$("ground").value !== "blank" ? " · water: EC JRC/Google" : ""}</text></g>`);
+    + `<text x="${BOX0 + BOX}" y="${ky}" text-anchor="end" ${kf} fill="#777">${sizeText()}${SCHEM.fish ? ", centre enlarged" : ""}${$("ground").value !== "blank" ? " / water: EC JRC/Google" : ""}</text></g>`);
   svg.innerHTML = out.join("");
   stopMorph();
   if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) morph(svg, LW);
