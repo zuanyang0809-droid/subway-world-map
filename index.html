@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subway World Map: Japan</title>
+<style>
+/* VOICE  occasion: an installation, a quiet instrument for looking at Japan
+   IDEA   a transit authority's planning table: a viewfinder over the country, and the system map it prints
+   PICTURE left: satellite Japan with a 40 km frame you move; right: that frame's metro, as a printed map
+   COLOUR night satellite ground, white paper, line colours from real metro maps, one orange for the frame
+   TYPE   Helvetica, as on Vignelli's subway signs: bold for names, regular for text
+   LAYOUT laptop: map | paper side by side, full height; phone: title, paper, map, controls */
+:root{color-scheme:light dark;--bg:light-dark(#e9e8e4,#121212);--ink:light-dark(#141414,#ececec);--mute:light-dark(#5d5d5a,#a3a3a0);--edge:light-dark(#c9c8c3,#333);--frame:#ff6a13}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100%;gap:0}
+header{grid-column:1/-1;position:relative;z-index:5;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:56px;padding:0 max(16px,2vw);border-bottom:1px solid var(--edge)}
+h1{font-weight:700;font-size:24px;line-height:1;letter-spacing:-.01em;text-transform:uppercase;margin:0;white-space:nowrap;text-align:center}
+.hl,.hr{position:relative;display:flex}.hr{justify-content:flex-end}
+.hbtn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;background:none;border:0;color:inherit;font:400 15px/1 "Helvetica Neue",Helvetica,Arial,sans-serif}
+.hbtn:hover{opacity:.6}
+.caret{width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.hbtn[aria-expanded=true] .caret{transform:translateY(1px) rotate(-135deg)}
+.pop{position:absolute;top:50px;padding:8px;background:var(--bg);border:1px solid var(--edge);border-radius:6px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.pop[hidden]{display:none}
+.menu{left:-10px;width:260px;display:flex;flex-direction:column}
+.menu a,.menu .soon{display:flex;align-items:center;justify-content:space-between;min-height:40px;padding:0 10px;border-radius:4px;font-size:15px;text-decoration:none;color:var(--ink)}
+.menu a:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.menu a[aria-current]{font-weight:700}
+.menu a[aria-current]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--frame)}
+.menu .soon{color:var(--mute);cursor:default}
+.menu .soon em{font-style:normal;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.about{right:-10px;width:340px;padding:14px 16px}
+.about p{margin:0;font-size:15px;line-height:1.45}
+.about .cred{margin-top:12px;color:var(--mute);font-size:13px}
+.mapside{position:relative;background:#0b0f14;min-height:0;overflow:hidden;touch-action:none}
+#map{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#map.dragging{cursor:grabbing}
+.mapbar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mapbar>*{background:rgba(12,16,22,.86);color:#f1f1f1;border:1px solid #39414c;border-radius:6px}
+select,button{font:600 15px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;min-height:44px;padding:0 14px}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--frame);outline-offset:2px}
+.size{display:flex;align-items:center;gap:10px;padding:0 12px;min-height:44px;font-size:15px}
+.size output{font-weight:800;min-width:4.2em;white-space:nowrap}
+input[type=range]{accent-color:var(--frame);width:130px}
+.zoom{display:flex;padding:0}
+.zoom button{background:none;color:inherit;border:0;width:44px;padding:0;font-size:22px}
+.hint{position:absolute;left:12px;top:12px;color:#cfd6dd;font-size:14px;background:rgba(12,16,22,.7);padding:6px 10px;border-radius:6px;pointer-events:none}
+.paper{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;padding:14px max(16px,2vw)}
+.facts{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline}
+.facts h2{font-size:22px;font-weight:800;margin:0 8px 0 0;letter-spacing:-.01em;white-space:nowrap}
+.facts span{color:var(--mute);font-size:14px;white-space:nowrap}
+.facts b{color:var(--ink);font-size:18px;font-weight:800;margin-right:4px}
+.sheetwrap{display:grid;place-items:center;min-height:0;padding:12px 0}
+.sheetwrap.full{place-items:start;overflow:auto}.sheetwrap.full .sheet{margin:auto}
+.sheet{position:relative;aspect-ratio:1;height:100%;max-width:100%;background:#fff;box-shadow:0 1px 0 var(--edge),0 10px 30px rgba(0,0,0,.12)}
+.sheet canvas,.sheet svg{position:absolute;inset:0;width:100%;height:100%}
+.sheet canvas{object-fit:contain}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools button,.tools select{background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:6px}
+.tools button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools label{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px;padding:0 4px}
+.tools input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink)}
+.note{color:var(--mute);font-size:13px;margin:6px 0 0}
+#status{position:absolute;inset:0;display:grid;place-items:center;color:#cfd6dd;font-size:16px;pointer-events:none}
+@media(max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 62svh;height:auto}
+  .paper{order:2}.mapside{order:3;min-height:62svh}
+  .sheet{height:auto;width:100%}
+}
+body.print header,body.print .strip,body.print .mapside,body.print .facts,body.print .paper>div:last-child{display:none}
+body.print .app{grid-template-columns:1fr;grid-template-rows:1fr}
+body.print .paper{padding:0;grid-template-rows:minmax(0,1fr);height:100%}body.print .sheetwrap{padding:0;height:100%}
+/* print: only the sheet, filling the window (also for variants.html) */
+body.print .mapcard,body.print .paper>:not(.media),body.print .top{display:none!important}
+body.print .app,body.print .cards{display:block;height:100vh;margin:0;padding:0;gap:0;max-width:none}
+body.print .paper{display:block;position:fixed!important;inset:0!important;width:auto!important;height:100vh;margin:0;padding:0;border:0;box-shadow:none}
+body.print .paper>.media{height:100vh;padding:0;margin:0}
+body.print .sheet{box-shadow:none}
+@media(prefers-reduced-motion:reduce){.grow{transition:none!important}}
+.grow{transition:stroke-dashoffset .8s ease-out}
+.fade{transition:opacity .4s ease-out}
+.stage{position:absolute;left:12px;top:10px;font:800 13px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#141414;background:rgba(255,255,255,.88);padding:7px 9px;border-radius:4px;transition:opacity .4s}
+.stage:empty{opacity:0}
+
+/* LAYOUT after standardsmanual.com: a black bar of bold lowercase links (a red tab marks the active one),
+   a strip of places under it, then the two pieces as cards on white: picture, a black rule, a caption
+   row (name left, red buttons right) */
+:root{--red:#ff3100;--card:#ececea}
+html,body{background:#fff;color:#000}
+body{font:15px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif}
+.app{display:grid;grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr);height:100%;background:#fff}
+header.top{grid-column:1;display:flex;align-items:stretch;gap:24px;height:auto;padding:0 16px;background:#000;color:#fff;border:0}
+.logo{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:64px;padding:10px 0;background:none;border:0;color:#fff;cursor:pointer;font:700 22px/.92 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.03em;text-transform:lowercase;white-space:nowrap;text-align:left}
+.logo>span:last-child{display:flex;align-items:center;gap:8px}
+.logo .caret{border-top-color:#fff;transition:transform .2s!important}
+.logo[aria-expanded=true] .caret{transform:rotate(180deg)!important}
+.logo:hover{color:#bdbdbd}
+.links .hbtn:first-child{margin-left:clamp(40px,12vw,220px)}
+.links .hr{margin-left:auto}
+/* the region panel: black, under the bar, one tile per region with its own little system map */
+.regions{position:absolute;left:0;right:0;top:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#222;border-top:1px solid #222;box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.regions[hidden]{display:none}
+.regions a,.regions .soon{position:relative;display:flex;flex-direction:column;gap:10px;padding:22px 20px 20px;background:#000;color:#fff;text-decoration:none}
+.regions svg{display:block;width:100%;height:auto;aspect-ratio:2;margin-bottom:6px}
+.regions polyline{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.regions:not([hidden]) polyline{animation:rdraw .9s cubic-bezier(.3,.6,.3,1) forwards}
+@keyframes rdraw{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.regions polyline{animation:none!important;stroke-dashoffset:0}}
+.regions b{font-size:34px;line-height:1;letter-spacing:-.035em}
+.regions small{font-size:13px;color:#8a8a8a;text-transform:lowercase}
+.regions a:hover{background:#111}
+.regions a[aria-current]::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--red)}
+.regions a[aria-current] small{color:var(--red)}
+.regions .soon{color:#6d6e71;cursor:default}
+.links{flex:1;display:flex;align-items:stretch;justify-content:space-around;gap:16px}
+.links .hl,.links .hr{display:flex;align-items:stretch}
+.links .hbtn{position:relative;gap:6px;min-height:64px;padding:0 4px;color:#fff;font:700 22px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.03em;text-transform:lowercase}
+.links .hbtn:hover{opacity:1;color:#bdbdbd}
+.links .hbtn.is-on::before,.links .hbtn[aria-pressed=true]::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--red)}
+.links .hbtn[aria-pressed=false]{color:#8a8a8a}
+.caret{width:0;height:0;border:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid currentColor;transform:none!important}
+.tri{width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:6px solid #8a8a8a;margin-right:6px}
+.links .pop{top:68px;color:#000;background:#fff;border:0;border-radius:3px;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.links .about{right:0}
+.links .menu a{color:#000}
+h1{display:none}
+.strip{display:flex;overflow-x:auto;scrollbar-width:none;background:#d4d4d2}
+.strip::-webkit-scrollbar{display:none}
+.strip button{position:relative;flex:0 0 auto;width:132px;height:84px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:10px;border:0;border-radius:0;background:var(--card);color:#000;text-align:left;font:700 15px/1.05 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.02em;cursor:pointer}
+.strip button:nth-child(even){background:#e1e1df}
+.strip button small{font-weight:400;font-size:11px;color:#6d6e71;letter-spacing:0}
+.strip button:hover{background:#000;color:#fff}.strip button:hover small{color:#bbb}
+.strip button[aria-current=true]{background:#000;color:#fff}.strip button[aria-current=true] small{color:#bbb}
+.strip button[aria-current=true]::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--red)}
+.strip[hidden]{display:none}
+.cards{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto;column-gap:16px;row-gap:0;padding:16px;min-height:0}
+/* the two captions share one row, so their black rules line up */
+.card{display:grid;grid-row:span 2;grid-template-rows:subgrid;min-height:0;padding:0}
+.card .media{position:relative;min-height:0;overflow:hidden}
+.mapcard .media{background:#000}
+.paper .media{background:var(--card)}
+.paper .sheetwrap{height:100%;padding:24px}
+.sheet{box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.cap{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 16px;margin-top:14px;padding-top:12px;border-top:2px solid #000}
+.cap h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.02em}
+.capsub{color:#6d6e71;font-size:13px;padding-top:3px}
+.capbtns{margin-left:auto;display:flex;gap:8px}
+.mapcard #place{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.btn,.tools button{display:inline-flex;align-items:center;gap:10px;min-height:32px;padding:0 12px;border:1px solid #000;border-radius:3px;background:#000;color:#fff;font:400 14px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;text-transform:lowercase}
+.btn:hover,.tools button:hover{background:var(--red);border-color:var(--red)}
+.tools button.main,#random{background:var(--red);border-color:var(--red);color:#fff}
+.tools button.main::after,#random::after{content:"+";font-size:17px;line-height:0}
+.tools button.main:hover,#random:hover{background:#000;border-color:#000}
+.facts{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px}
+.facts h2{margin-right:8px}
+.facts span{color:#6d6e71;font-size:13px}.facts b{color:#000;font-size:15px;font-weight:700}
+.tools{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools select{min-height:32px;padding:0 8px;border:1px solid #000;border-radius:3px;background:#fff;color:#000;font:400 14px/1 "Helvetica Neue",Helvetica,Arial,sans-serif}
+.tools label{min-height:32px;font-size:14px}
+.tools input[type=checkbox]{accent-color:var(--red)}
+.note{flex:1 1 100%;color:#6d6e71;font-size:12px;margin:0}
+.mapbar{left:12px;right:auto;bottom:12px}
+.mapbar>*{background:rgba(0,0,0,.72);border:0;border-radius:3px}
+.hint{background:rgba(0,0,0,.6);border-radius:3px;font-size:13px}
+@media(max-width:820px){
+  .app{height:auto}
+  header.top{flex-wrap:wrap;gap:0 16px}
+  .links{justify-content:flex-start;gap:18px;flex-wrap:wrap}
+  .links .hbtn{font-size:18px;min-height:48px}
+  .cards{grid-template-columns:1fr;grid-template-rows:none}
+  .card{grid-row:auto;grid-template-rows:minmax(0,1fr) auto}
+  .mapcard .media{height:62svh}
+  .paper{order:-1}
+}
+
+/* LAYOUT map as background (chosen over side by side): the satellite map fills everything under the bar; the system map floats on
+   the right as a white sheet with its caption; the map's own caption sits over the map, bottom left */
+.cards{position:relative;display:block;padding:0}
+.mapcard{position:absolute;inset:0;display:block}
+.mapcard .media{position:absolute;inset:0}
+.mapcard .cap{position:absolute;left:16px;bottom:72px;width:min(420px,40vw);margin:0;padding:10px 0 0;border-top:2px solid #fff;color:#fff;pointer-events:auto}
+.mapcard .capsub{color:#bdbdbd}
+.mapbar{bottom:16px;left:16px}
+.paper{position:absolute;top:16px;right:16px;bottom:16px;width:min(44vw,640px);display:grid;grid-template-rows:minmax(0,1fr) auto;padding:16px;background:#fff;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.paper .media{background:#fff}
+.paper .sheetwrap{padding:0}
+.sheet{box-shadow:none}
+@media(max-width:820px){
+  .cards{display:grid}
+  .mapcard{position:relative;height:62svh}
+  .paper{position:relative;inset:auto;width:auto;box-shadow:none}
+}
+
+/* PLACES selected: the tab turns red, the strip under it is white with red type, tiles split by red rules.
+   ?strip=b tries the other way: red tiles with black type */
+.links #placesBtn{padding:0 18px}
+.links #placesBtn[aria-pressed=true]{background:var(--red);color:#fff}
+.links #placesBtn[aria-pressed=true]::before{display:none}
+.strip{background:#fff;border-bottom:1px solid var(--red)}
+.strip button,.strip button:nth-child(even){background:#fff;color:var(--red);border-right:1px solid var(--red)}
+.strip button small{color:var(--red)}
+.strip button:hover,.strip button[aria-current=true]{background:var(--red);color:#fff}
+.strip button:hover small,.strip button[aria-current=true] small{color:#fff}
+.strip button[aria-current=true]::before{display:none}
+.strip-b .strip{background:var(--red);border-bottom-color:#000}
+.strip-b .strip button,.strip-b .strip button:nth-child(even){background:var(--red);color:#000;border-right-color:#000}
+.strip-b .strip button small{color:#000}
+.strip-b .strip button:hover,.strip-b .strip button[aria-current=true]{background:#000;color:#fff}
+.strip-b .strip button:hover small,.strip-b .strip button[aria-current=true] small{color:#fff}
+
+/* STATES, everywhere: hover turns the type red; selected (open, pressed, current) turns the ground red.
+   The bar's links sit on the logo's bottom line. */
+.strip{grid-row:2}.cards{grid-row:3}.top{grid-row:1}
+header.top{align-items:stretch}
+.logo{align-self:stretch;justify-content:flex-end;margin-left:-12px;padding:10px 12px}
+.logo:hover{color:var(--red)}.logo:hover .caret{border-top-color:var(--red)}
+.logo[aria-expanded=true]{background:var(--red);color:#fff}.logo[aria-expanded=true] .caret{border-top-color:#fff}
+.links{align-items:stretch}
+.links .hl,.links .hr{align-items:stretch}
+.links .hbtn,.links #placesBtn{align-self:stretch;display:flex;align-items:flex-end;min-height:64px;padding:0 14px 10px;color:#fff}
+.links .hbtn::before{display:none!important}
+.links .hbtn:hover{color:var(--red)}
+.links .hbtn[aria-pressed=true],.links .hbtn[aria-expanded=true]{background:var(--red);color:#fff}
+.links .hbtn[aria-pressed=false]{color:#fff}
+.links .hbtn[aria-pressed=false]:hover{color:var(--red)}
+.strip button:hover{background:#fff;color:var(--red)}
+.strip button:hover small{color:var(--red)}
+.strip button[aria-current=true],.strip button[aria-current=true]:hover{background:var(--red);color:#fff}
+.strip button[aria-current=true] small{color:#fff}
+.strip-b .strip button:hover{background:var(--red);color:#fff}.strip-b .strip button:hover small{color:#fff}
+.regions a:hover{background:#000}.regions a:hover b,.regions a:hover small{color:var(--red)}
+.regions a[aria-current],.regions a[aria-current]:hover{background:var(--red)}
+.regions a[aria-current] b,.regions a[aria-current] small{color:#fff}
+.regions a[aria-current]::before{display:none}
+.btn:hover,.tools button:hover,.tools button.main:hover,#random:hover{background:#000;border-color:#000;color:var(--red)}
+.tools select:hover{color:var(--red);border-color:var(--red)}
+.tools label:hover{color:var(--red)}
+.menu a:hover{color:var(--red)}
+
+/* hover on a red (selected) item: black type, since red on red would vanish */
+.links #placesBtn:hover,.links #aboutBtn:hover{color:var(--red)}
+.links #placesBtn[aria-pressed=true],.links #aboutBtn[aria-expanded=true]{background:var(--red);color:#fff}
+.links #placesBtn[aria-pressed=true]:hover,.links #aboutBtn[aria-expanded=true]:hover,.logo[aria-expanded=true]:hover,.strip button[aria-current=true]:hover{color:#000}
+.logo[aria-expanded=true]:hover .caret{border-top-color:#000}
+.strip button[aria-current=true]:hover small{color:#000}
+/* no small helper text: no drag hint, no caption under the map, no note under the system map */
+#hint,.capsub,.paper .note{display:none!important}
+
+/* about's text ends on the page's right margin (the cards' edge), as the logo starts on the left one;
+   same line height as the logo so the bottoms meet */
+.links .hr{margin-right:-14px}
+.links .hbtn,.links #placesBtn{line-height:.92}
+
+/* the map's caption: no rule above it */
+.mapcard .cap{border-top:0;padding-top:0}
+/* the frame slider, plain: no boxes, a hairline track, a small orange dot, white type */
+.mapbar{gap:24px}
+.mapbar>*{background:none!important;border:0!important}
+.size{padding:0;gap:12px;color:#fff;font-size:15px}
+.size label{font-weight:400;text-transform:lowercase}
+.size output{font-weight:700;min-width:5.5em}
+#km{-webkit-appearance:none;appearance:none;width:160px;height:16px;background:transparent;cursor:pointer}
+#km::-webkit-slider-runnable-track{height:1px;background:rgba(255,255,255,.7)}
+#km::-moz-range-track{height:1px;background:rgba(255,255,255,.7)}
+#km::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-5.5px;border:0;border-radius:50%;background:var(--frame)}
+#km::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--frame)}
+#km:hover::-webkit-slider-thumb{transform:scale(1.25)}
+.zoom{gap:4px}
+.zoom button{width:28px;min-height:28px;color:#fff;font-size:20px;font-weight:400}
+.zoom button:hover{color:var(--red)}
+
+/* one look for everyone: hollow-dot stations on water, no style, ground or today's-lines options */
+#style,#ground,.tools label{display:none!important}
+/* the poster, then a thin bar with the place's name and an arrow that opens the information under it */
+.paper{grid-template-rows:minmax(0,1fr) auto auto}
+.infobtn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:12px;padding:0;border:0;border-top:2px solid #000;background:none;color:#000;cursor:pointer;font:700 18px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.02em}
+.infobtn .chev{width:9px;height:9px;margin-right:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .2s}
+.infobtn[aria-expanded=true] .chev{transform:translateY(2px) rotate(-135deg)}
+.infobtn:hover{color:var(--red)}
+.paper .cap{margin-top:0;padding-top:4px;border-top:0}
+.paper .cap[hidden]{display:none}
+.paper .facts h2{display:none}
+
+/* info opens to the left of the poster, as a white panel of its own, so the poster keeps its size */
+@media (min-width:901px){
+.paper .cap#info{position:absolute;right:calc(100% + 12px);bottom:0;width:300px;max-height:calc(100% - 0px);overflow:auto;margin:0;padding:16px;background:#fff;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.infobtn .chev{transform:translateY(0) rotate(135deg)}
+.infobtn[aria-expanded=true] .chev{transform:translateY(0) rotate(-45deg)}
+}
+/* search: "search" in the bar opens a white panel under it, a big field and the places it finds */
+.srch{position:relative;display:flex;align-items:stretch}
+.links .searchpop{left:0;top:100%;width:380px;padding:0;border-radius:0}
+.searchpop input{display:block;width:100%;height:56px;padding:0 16px;border:0;border-bottom:2px solid #000;border-radius:0;background:#fff;color:#000;font:700 24px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.02em;outline:0}
+.searchpop input::placeholder{color:#bbb}
+.searchpop ol{list-style:none;margin:0;padding:0;max-height:60vh;overflow:auto}
+.searchpop li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 16px;border-bottom:1px solid #eee;color:#000;cursor:pointer;font:700 17px/1.15 "Helvetica Neue",Helvetica,Arial,sans-serif}
+.searchpop li small{flex:none;font-weight:400;font-size:12px;color:#000}
+.searchpop li small.far{color:#999}
+.searchpop li:hover,.searchpop li[aria-selected=true]{color:var(--red)}
+.searchpop li:hover small,.searchpop li[aria-selected=true] small{color:var(--red)}
+.searchpop .none{display:block;color:#999;font-weight:400;cursor:default}
+.links #searchBtn:hover{color:var(--red)}
+.links #searchBtn[aria-expanded=true]{background:var(--red);color:#fff}
+.links #searchBtn[aria-expanded=true]:hover{color:#000}
+/* the divider in America's strip: the cities after it have a metro today */
+.strip .stripsep{flex:0 0 auto;width:84px;height:84px;display:flex;align-items:flex-end;padding:10px;background:#fff;color:var(--red);border-right:1px solid var(--red);font:italic 400 11px/1.15 "Helvetica Neue",Helvetica,Arial,sans-serif}
+/* no stage labels (1 · the ground, 2 · …, 3 · the diagram) over the animation */
+.stage{display:none!important}
+/* BAR, BLACK AND WHITE (replaces the black bar with red): a white bar and strip, black type in capitals,
+   hairline black rules. Hover turns the type red; the open or current item turns red with white type. */
+:root{--frame:#ff3100}
+header.top{background:#fff;color:#000;border-bottom:1px solid #000}
+.logo{color:#000;text-transform:uppercase;font:700 15px/1.05 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.06em}
+.logo .caret{border-top-color:#000}
+.logo:hover{color:var(--red)}.logo:hover .caret{border-top-color:var(--red)}
+.logo[aria-expanded=true],.logo[aria-expanded=true]:hover{background:var(--red);color:#fff}
+.logo[aria-expanded=true] .caret,.logo[aria-expanded=true]:hover .caret{border-top-color:#fff}
+.links .hbtn,.links #placesBtn,.links #searchBtn,.links #aboutBtn{color:#000;text-transform:uppercase;font:700 15px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.06em}
+.links .hbtn:hover,.links #placesBtn:hover,.links #searchBtn:hover,.links #aboutBtn:hover,.links .hbtn[aria-pressed=false]:hover{color:var(--red);text-decoration:none}
+.links #placesBtn[aria-pressed=true],.links #aboutBtn[aria-expanded=true],.links #searchBtn[aria-expanded=true],.links .hbtn[aria-expanded=true],
+.links #placesBtn[aria-pressed=true]:hover,.links #aboutBtn[aria-expanded=true]:hover,.links #searchBtn[aria-expanded=true]:hover{background:var(--red);color:#fff}
+.strip{background:#fff;border-bottom:1px solid #000}
+.strip button,.strip button:nth-child(even){background:#fff;color:#000;border-right:1px solid #000;text-transform:uppercase;font:700 13px/1.1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.05em}
+.strip button small{color:#000;text-transform:none;letter-spacing:0;font-weight:400}
+.strip button:hover{background:#fff;color:var(--red)}
+.strip button:hover small{color:var(--red)}
+.strip button[aria-current=true],.strip button[aria-current=true]:hover{background:var(--red);color:#fff}
+.strip button[aria-current=true] small{color:#fff}
+.strip .stripsep{color:#000;border-right:1px solid #000;font:400 11px/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif;text-transform:uppercase;letter-spacing:.05em;background:repeating-linear-gradient(135deg,#fff 0 6px,#eee 6px 7px)}
+.searchpop li:hover,.searchpop li[aria-selected=true],.searchpop li:hover small,.searchpop li[aria-selected=true] small{color:var(--red);background:#fff}
+/* hover on the open or current item: black type on the red */
+.links #placesBtn[aria-pressed=true]:hover,.links #aboutBtn[aria-expanded=true]:hover,.links #searchBtn[aria-expanded=true]:hover,.logo[aria-expanded=true]:hover,.strip button[aria-current=true]:hover,.strip button[aria-current=true]:hover small{color:#000}
+.logo[aria-expanded=true]:hover .caret{border-top-color:#000}
+/* the pointer in the site's red: a red arrow, and a red hand over anything that can be clicked or dragged */
+html,body{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%202V19L7.5%2014.8L10.5%2021.5L13.2%2020.3L10.3%2013.8H16.5Z%22%20fill%3D%22%23ff3100%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.4%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") 3 2,auto}
+button,a,select,label,input[type=range],.strip button,.searchpop li,#map{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M9%202.5c.8%200%201.5.7%201.5%201.5V10h.5V8.8c0-.8.7-1.4%201.5-1.4s1.5.6%201.5%201.4v1.7h.4v-.7c0-.8.7-1.4%201.5-1.4s1.4.6%201.4%201.4V11h.3c0-.8.6-1.3%201.4-1.3s1.5.6%201.5%201.4V16c0%203.3-2.6%206-6%206h-1.6c-1.8%200-3.4-.8-4.5-2.2L4%2015.3c-.5-.7-.4-1.6.3-2.1s1.6-.4%202.1.2L7.5%2015V4c0-.8.7-1.5%201.5-1.5z%22%20fill%3D%22%23ff3100%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.2%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") 9 3,pointer}
+input[type=search]{cursor:text}
+#map.dragging{cursor:grabbing}
+.menu .soon,.regions .soon,.searchpop .none{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%202V19L7.5%2014.8L10.5%2021.5L13.2%2020.3L10.3%2013.8H16.5Z%22%20fill%3D%22%23ff3100%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.4%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") 3 2,default}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button id="menuBtn" class="logo" type="button" aria-expanded="false" aria-controls="menu"><span>subway</span><span>world map<span class="caret" aria-hidden="true"></span></span></button>
+    <nav class="links" aria-label="Site">
+      <button id="placesBtn" class="hbtn" type="button" aria-pressed="true">places</button>
+      <div class="srch">
+        <button id="searchBtn" class="hbtn" type="button" aria-expanded="false" aria-controls="searchBox">search</button>
+        <div id="searchBox" class="pop searchpop" hidden><input id="q" type="search" placeholder="any town or city" autocomplete="off" spellcheck="false" aria-label="Search a town or city" aria-controls="qres"><ol id="qres" role="listbox" aria-label="Places found"></ol></div>
+      </div>
+      <div class="hr">
+        <button id="aboutBtn" class="hbtn" type="button" aria-expanded="false" aria-controls="about">about</button>
+        <div id="about" class="about pop" hidden><p id="aboutText">One metro network was grown across all of Japan, from today's cities outward, by rules measured on 53 real networks. Move the frame anywhere: it shows that piece of the network as a system map.</p><p class="cred">Anyang Zu · Drawing++, MIT Media Lab, 2026</p></div>
+      </div>
+    </nav>
+    <span id="where" hidden>Japan</span>
+    <nav id="menu" class="regions" aria-label="Region" hidden>
+      <a href="?c=jp" id="toJP" data-seed="3"><svg viewBox="0 0 240 120" aria-hidden="true"></svg><b>japan</b><small>explore</small></a>
+      <a href="?c=usa" id="toUS" data-seed="11"><svg viewBox="0 0 240 120" aria-hidden="true"></svg><b>america</b><small>explore</small></a>
+      <a href="?c=nl" id="toNL" data-seed="5"><svg viewBox="0 0 240 120" aria-hidden="true"></svg><b>netherlands</b><small>explore</small></a>
+      <span class="soon" data-seed="8"><svg viewBox="0 0 240 120" aria-hidden="true"></svg><b>china</b><small>coming soon</small></span>
+    </nav>
+  </header>
+  <nav class="strip" id="strip" aria-label="Places"></nav>
+  <main class="cards">
+    <section class="card mapcard" aria-label="Map with a movable frame">
+      <div class="media mapside">
+        <canvas id="map"></canvas>
+        <div class="hint" id="hint">Drag the orange frame. Drag elsewhere to pan, scroll to zoom.</div>
+        <div id="status">Loading</div>
+        <div class="mapbar"><div class="size"><label for="km">Frame</label><input id="km" type="range" min="15" max="160" step="5" value="40"><output id="kmv" for="km">40 km</output></div><div class="zoom"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button></div></div>
+      </div>
+      <div class="cap">
+        <h2 id="capWhere">Japan</h2>
+        <span class="capsub">drag the frame, scroll to zoom</span>
+        <div class="capbtns"><select id="place" aria-label="Go to a place">
+        <option value="">Go to…</option>
+      </select><button id="random" class="btn" type="button">somewhere else</button></div>
+      </div>
+    </section>
+    <section class="card paper" aria-label="System map of the framed area">
+      <div class="media"><div class="sheetwrap"><div class="sheet" id="sheet"><canvas id="under" width="1000" height="1000"></canvas><canvas id="satc" width="1000" height="1000" style="opacity:0"></canvas><svg id="sys" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Metro system map"></svg><div id="stage" class="stage" aria-live="polite"></div></div></div></div>
+      <button id="infoBtn" class="infobtn" type="button" aria-expanded="false" aria-controls="info"><span id="infoName">Tokyo</span><span class="chev" aria-hidden="true"></span></button>
+      <div class="cap" id="info" hidden>
+        <div class="facts" id="facts"><h2 id="pname">Tokyo</h2></div>
+        <div class="tools">
+        <select id="style" aria-label="How stations are drawn"><option value="ruler">Stations: ticks</option><option value="dots" selected>Stations: hollow dots</option><option value="vignelli">Stations: black dots, thick lines</option><option value="clean">Stations: none, lines only</option></select>
+        <select id="ground" aria-label="Ground under the map"><option value="blank">Ground: blank</option><option value="water" selected>Ground: water</option><option value="land">Ground: water and hills</option></select>
+        <label><input id="today" type="checkbox">Today's lines</label>
+        <button id="replay" class="main" type="button">Play again</button>
+        <button id="copy" type="button">Copy SVG</button>
+        <button id="full" type="button">Full size</button>
+      </div>
+        <p class="note">A system map: 0, 45 and 90 degree runs, each line keeping its direction as long as it can, stations where they are on the ground, shared corridors as side-by-side ribbons. Numbered badges mark real ends; arrows mark lines that carry on past the frame.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="metro.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+// ?c=usa: the same instrument over the 48 contiguous United States (data_usa/, built by usa.py)
+const QS = new URLSearchParams(location.search), ORGANIC = QS.has("organic") ? +QS.get("organic") : 0.8;
+// versions of the diagram rules, from the ground itself to a strict diagram, for comparing (?v=name; variants.html)
+// tol: simplification as a share of the frame; dirs: 8 = 0/45/90, 4 = 0/90, 0 = any angle; relax: moving the
+// interchanges onto those angles; fish: centre enlarged; organic: 1 = stations at true distance, 0 = evenly spaced
+const VARIANTS = {
+  geo:      { raw: true, dirs: 0, relax: 0, fish: 0, organic: 1, tol: 0.04 },
+  straight: { dirs: 0, relax: 0, fish: 0, organic: 1, tol: 0.04 },
+  snap:     { dirs: 8, relax: 0, fish: 0, organic: 1, tol: 0.04 },
+  // snapped, improved without moving stations: of two leg orders the one that carries straight on (cont), no tiny jogs
+  snap2:    { dirs: 8, relax: 0, fish: 0, organic: 1, tol: 0.04, cont: true, jog: 3 },
+  // and the interchanges nudged a little (20 steps of the move, not 220)
+  snap3:    { dirs: 8, relax: 20, fish: 0, organic: 1, tol: 0.04, cont: true, jog: 3 },
+  move:     { dirs: 8, relax: 220, fish: 0, organic: 1, tol: 0.04 },
+  now:      { dirs: 8, relax: 220, fish: 0.6, organic: ORGANIC, tol: 0.04 },
+  // simplified: a run within 3 degrees of 0/45/90 drawn as one piece, not a long leg plus a tiny jog (jog), and
+  // the pull home fading over the last 30% of the steps so the angles settle (settle)
+  simple:   { dirs: 8, relax: 800, fish: 0.6, organic: ORGANIC, tol: 0.04, jog: 3, settle: 0.3 },
+  // strict: also pulls each line straight through its interchanges along 0/45/90 (through): fewer bends, more drift
+  strict:   { dirs: 8, relax: 800, fish: 0.6, organic: ORGANIC, tol: 0.04, jog: 3, settle: 0.3, through: true, straighten: 0.6 },
+  beck:     { dirs: 8, relax: 800, fish: 0.6, organic: 0, tol: 0.04, jog: 3, settle: 0.3 },
+  grid:     { dirs: 4, relax: 800, fish: 0.6, organic: ORGANIC, tol: 0.04, jog: 3, settle: 0.3 },
+};
+const SCHEM = VARIANTS[QS.get("v")] || VARIANTS.snap2;   // the default: snapped, carrying straight on, stations where they are
+// ?c=nl: the Netherlands (data_nl/, built by usa.py with COUNTRY=nl, on Japan's 0.5 km grid)
+const CC = QS.get("c"), US = CC === "usa", NL = CC === "nl";
+const DIR = US ? "data_usa/" : NL ? "data_nl/" : "data/", NAME = US ? "America" : NL ? "Netherlands" : "Japan", HERE_ID = US ? "toUS" : NL ? "toNL" : "toJP";
+// America's places in three groups, as the cities are today: no city rail at all (Austin has one commuter
+// line); light rail, streetcar, monorail or people mover only; a real metro (heavy rail). Within a group,
+// most grown lines first; Syracuse last of the first. The page opens on the first, San Antonio.
+const RAIL_US = { none: ["San Antonio", "Raleigh", "Columbus", "Austin", "Indianapolis", "Syracuse"], metro: ["New York", "Los Angeles", "Chicago", "Washington", "Boston", "Philadelphia", "Oakland", "Miami", "Atlanta"] };
+const railOf = nm => RAIL_US.none.includes(nm) ? 0 : RAIL_US.metro.includes(nm) ? 2 : 1;
+const RAIL_LABEL = ["no city rail today", "light rail or streetcar only", "with a metro today"];
+const PLACES_US = [
+  ["San Antonio", 29.42, -98.49], ["Raleigh", 35.77, -78.63], ["Columbus", 39.96, -83.00], ["Austin", 30.26, -97.74],
+  ["Indianapolis", 39.76, -86.15], ["Syracuse", 43.04, -76.14],
+  ["Denver", 39.74, -104.98], ["Dallas", 32.78, -96.81], ["Phoenix", 33.45, -112.07], ["Minneapolis", 44.98, -93.26],
+  ["Houston", 29.76, -95.36], ["Kansas City", 39.09, -94.58], ["Las Vegas", 36.17, -115.13], ["San Diego", 32.71, -117.16],
+  ["Portland", 45.52, -122.67], ["Salt Lake City", 40.76, -111.89], ["Seattle", 47.60, -122.33], ["Buffalo", 42.88, -78.88],
+  ["Detroit", 42.33, -83.04], ["Memphis", 35.14, -90.04], ["Charlotte", 35.22, -80.83], ["Oklahoma City", 35.47, -97.51],
+  ["Jacksonville", 30.33, -81.64], ["Tucson", 32.22, -110.92],
+  ["New York", 40.71, -74.00], ["Los Angeles", 34.05, -118.24], ["Chicago", 41.85, -87.64], ["Washington", 38.89, -77.03],
+  ["Boston", 42.35, -71.05], ["Philadelphia", 39.95, -75.16], ["Oakland", 37.80, -122.26], ["Miami", 25.77, -80.18],
+  ["Atlanta", 33.75, -84.38]];
+const PLACES_JP = [["Tokyo", 35.68, 139.76], ["Osaka", 34.69, 135.50], ["Nagoya", 35.17, 136.90], ["Sapporo", 43.06, 141.35],
+  ["Fukuoka", 33.59, 130.40], ["Sendai", 38.26, 140.87], ["Hiroshima", 34.39, 132.46], ["Niigata", 37.91, 139.04],
+  ["Kumamoto", 32.80, 130.71], ["Tokachi plain (Obihiro)", 42.92, 143.20], ["Kanazawa", 36.56, 136.65], ["Matsuyama", 33.84, 132.77]];
+// the Netherlands: cities with no metro first (Utrecht, the fourth city, has trams only), Rotterdam and Amsterdam last
+const PLACES_NL = [["Utrecht", 52.09, 5.12], ["Eindhoven", 51.44, 5.48], ["Groningen", 53.22, 6.57], ["Tilburg", 51.56, 5.09],
+  ["Breda", 51.59, 4.78], ["Nijmegen", 51.84, 5.86], ["Arnhem", 51.98, 5.91], ["Haarlem", 52.38, 4.64], ["Leiden", 52.16, 4.49],
+  ["Almere", 52.37, 5.22], ["Zwolle", 52.52, 6.09], ["Enschede", 52.22, 6.89], ["Maastricht", 50.85, 5.69],
+  ["The Hague", 52.08, 4.31], ["Rotterdam", 51.92, 4.48], ["Amsterdam", 52.37, 4.89]];
+const PLACES = US ? PLACES_US : NL ? PLACES_NL : PLACES_JP;
+document.getElementById(HERE_ID).setAttribute("aria-current", "page");
+if (QS.get("strip") === "b") document.body.classList.add("strip-b");
+document.querySelector(`#${HERE_ID} small`).textContent = "you are here";
+// the strip of places under the bar (like a shelf of titles): one tile each, the current one marked
+{
+  const strip = $("strip");
+  for (const [nm, la, lo] of PLACES) {
+    // America: a label where each group begins
+    if (US && (strip.lastElementChild?.dataset.rail ?? "") !== String(railOf(nm))) {
+      const d = document.createElement("span"); d.className = "stripsep"; d.dataset.rail = railOf(nm); d.textContent = RAIL_LABEL[railOf(nm)]; strip.append(d);
+    }
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.place = nm; if (US) b.dataset.rail = railOf(nm);
+    b.innerHTML = `<span></span><small>${Math.abs(la).toFixed(2)}° ${la >= 0 ? "N" : "S"}, ${Math.abs(lo).toFixed(2)}° ${lo >= 0 ? "E" : "W"}</small>`;
+    b.firstChild.textContent = nm.replace(/ \(.*\)$/, "");
+    b.onclick = () => { const sel = $("place"); sel.value = nm; sel.dispatchEvent(new Event("change")); };
+    strip.append(b);
+  }
+  $("placesBtn").onclick = () => { const on = strip.hidden; strip.hidden = !on; $("placesBtn").setAttribute("aria-pressed", on); };
+  $("capWhere").textContent = NAME;
+}
+// the region panel: each region drawn as a little system map, octilinear lines that draw themselves in
+// when the panel opens (seeded, so each region keeps its own drawing); regions still to come in grey
+{
+  const COLS = ["#EE352E", "#0039A6", "#00933C", "#FCCC0A", "#FF6319", "#B933AD", "#00ADD0", "#6CBE45"];
+  const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+  for (const el of $("menu").children) {
+    let r = +el.dataset.seed;
+    const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    const soon = el.classList.contains("soon");
+    let out = "";
+    for (let i = 0; i < 5; i++) {
+      let x = 20 + rnd() * 200, y = 20 + rnd() * 80, d = Math.floor(rnd() * 8), pts = [[x, y]];
+      for (let k = 0; k < 4; k++) {
+        const L = 25 + rnd() * 45, [dx, dy] = DIRS[d], f = dx && dy ? 0.7071 : 1;
+        x = Math.min(232, Math.max(8, x + dx * L * f)); y = Math.min(112, Math.max(8, y + dy * L * f));
+        pts.push([x, y]);
+        d = (d + [1, -1, 0, 1, -1][Math.floor(rnd() * 5)] + 8) % 8;
+      }
+      out += `<polyline pathLength="1" points="${pts.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ")}" stroke="${soon ? "#555" : COLS[i % COLS.length]}" style="animation-delay:${i * 0.12}s"/>`;
+    }
+    el.querySelector("svg").innerHTML = out;
+  }
+}
+// the poster alone by default; the arrow under it opens the information panel. Its label follows the
+// place shown (the panel's own heading)
+{
+  const btn = $("infoBtn"), info = $("info");
+  btn.onclick = () => { const open = info.hidden; info.hidden = !open; btn.setAttribute("aria-expanded", open); fitSheet(); };
+  new MutationObserver(() => { const h = $("facts").querySelector("h2"); if (h) $("infoName").textContent = h.textContent; }).observe($("facts"), { childList: true });
+}
+// search: every town of 15 000 people or more (GeoNames), nearest line worked out from the grown network.
+// Picking one moves the frame there and fits the system around it; a town with no line of its own gets the
+// nearest system instead, and the list says how far that is
+{
+  let P = null, hits = [], act = 0;
+  const q = $("q"), res = $("qres");
+  const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const nearest = (la, lo) => {
+    if (!NET) return null;
+    const [cx, cy] = cellOf(la, lo); let best = -1, bd = 1e18;
+    NET.lines.forEach((l, i) => { for (const j of l.s) { const d = (NET.st[2 * j] - cx) ** 2 + (NET.st[2 * j + 1] - cy) ** 2; if (d < bd) { bd = d; best = i; } } });
+    return { i: best, km: Math.sqrt(bd) * kpc(cy), cx, cy };
+  };
+  const show = () => {
+    const t = norm(q.value.trim());
+    res.innerHTML = ""; act = 0;
+    if (!t || !P) return;
+    hits = P.filter(r => r.k.startsWith(t)).concat(P.filter(r => !r.k.startsWith(t) && r.k.includes(t))).slice(0, 8);
+    if (!hits.length) { res.innerHTML = '<li class="none">no town by that name</li>'; return; }
+    hits.forEach((r, n) => {
+      const li = document.createElement("li"), near = nearest(r[1], r[2]);
+      li.setAttribute("role", "option"); li.setAttribute("aria-selected", n === 0);
+      li.innerHTML = "<span></span><small></small>";
+      li.firstChild.textContent = r[0] + (r[4] ? ", " + r[4] : "");
+      const far = near && near.km > 10;
+      li.lastChild.textContent = !near ? "" : far ? "nearest line " + Math.round(near.km) + " km" : "has lines";
+      if (far) li.lastChild.className = "far";
+      li.onclick = () => pick(r);
+      res.append(li);
+    });
+  };
+  const pick = r => {
+    const near = nearest(r[1], r[2]); if (!near) return;
+    frame.cx = near.cx; frame.cy = near.cy; frame.name = near.km > 10 ? "" : r[0];
+    fitSystem(SYS.of(near.i));
+    centreView(1.6); generate(true);
+    $("searchBox").hidden = true; $("searchBtn").setAttribute("aria-expanded", false);
+  };
+  q.addEventListener("input", show);
+  q.addEventListener("keydown", e => {
+    const li = res.querySelectorAll("li[role=option]");
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); if (!li.length) return;
+      act = (act + (e.key === "ArrowDown" ? 1 : li.length - 1)) % li.length;
+      li.forEach((x, n) => x.setAttribute("aria-selected", n === act)); li[act].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && hits[act]) pick(hits[act]);
+  });
+  $("searchBtn").addEventListener("click", () => {
+    setTimeout(() => q.focus(), 0);
+    if (!P) fetch(DIR + "places.json").then(r => r.json()).then(d => { P = d; for (const r of P) r.k = norm(r[0]); show(); });
+  });
+}
+const markPlace = nm => {
+  const strip = $("strip");
+  for (const b of strip.children) if (b.dataset.place) b.setAttribute("aria-current", b.dataset.place === nm);
+  // keep the current place in view: scroll the strip (only the strip) so its tile shows
+  const cur = strip.querySelector("[aria-current=true]");
+  if (cur && (cur.offsetLeft < strip.scrollLeft || cur.offsetLeft + cur.offsetWidth > strip.scrollLeft + strip.clientWidth))
+    strip.scrollTo({ left: Math.max(0, cur.offsetLeft - 96), behavior: "smooth" });
+};
+// the two pop-ups in the top bar (region menu, about): open under their button, one at a time; Esc or a
+// click outside closes them
+{
+  const pairs = [[$("menuBtn"), $("menu")], [$("aboutBtn"), $("about")], [$("searchBtn"), $("searchBox")]];
+  const set = (btn, pop, open) => { pop.hidden = !open; btn.setAttribute("aria-expanded", open); };
+  for (const [btn, pop] of pairs) btn.addEventListener("click", () => {
+    const open = pop.hidden;
+    for (const [b, p] of pairs) set(b, p, false);
+    set(btn, pop, open);
+    if (open) pop.querySelector("a")?.focus();
+  });
+  document.addEventListener("click", e => { for (const [b, p] of pairs) if (!p.hidden && !p.contains(e.target) && !b.contains(e.target)) set(b, p, false); });
+  document.addEventListener("keydown", e => { if (e.key !== "Escape") return; for (const [b, p] of pairs) if (!p.hidden) { set(b, p, false); b.focus(); } });
+}
+if (US) {
+  document.title = "Subway World Map: America";
+  $("where").textContent = "America";
+  $("aboutText").textContent = "Most big American cities have no metro. One network was grown across the 48 states, from today's cities outward, by rules measured on 53 real networks. Pick a city: it shows that city's system as a map.";
+}
+if (NL) {
+  document.title = "Subway World Map: Netherlands";
+  $("where").textContent = "Netherlands";
+  $("aboutText").textContent = "Only Amsterdam and Rotterdam have a metro. One network was grown across the Netherlands, from today's cities outward, by rules measured on 53 real networks. Pick a city: it shows that city's system as a map.";
+}
+let W = null, R = null, sat = null, seenPath = null;
+const view = { s: 1, ox: 0, oy: 0 };
+const frame = { cx: 0, cy: 0, S: 40, SY: 40, name: "Tokyo" };   // S wide, SY high (km): any proportion
+let G = null, NET = null, NAMES = null, netPaths = null, SYS = null;
+const linePath = new Map();
+
+async function load(url, kind) {
+  const r = await fetch(url, { cache: "no-cache" });   // revalidate: net.json and names.json must match
+  if (!r.ok) throw new Error(url + " " + r.status);
+  return kind === "json" ? r.json() : r.blob();
+}
+const status = t => { $("status").textContent = t; };
+
+async function start() {
+  status("Loading " + NAME + ": rules");
+  R = await load(DIR + "rules.json", "json");
+  status("Loading " + NAME + ": land");
+  const wb = await load(DIR + "world.png");
+  const wi = await createImageBitmap(wb);
+  const c = new OffscreenCanvas(wi.width, wi.height), x = c.getContext("2d", { willReadFrequently: true });
+  x.drawImage(wi, 0, 0);
+  const px = x.getImageData(0, 0, wi.width, wi.height).data;
+  const n = wi.width * wi.height, land = new Uint8Array(n), build = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { land[i] = px[i * 4] > 127; build[i] = px[i * 4 + 1] > 127; }
+  status("Loading " + NAME + ": today's lines");
+  const seen = await load(DIR + "seen.json", "json");
+  W = { gw: wi.width, gh: wi.height, land, build, kpc: R.km_per_cell, seen };
+  seenPath = new Path2D();
+  for (const l of seen) { seenPath.moveTo(l[0][0], l[0][1]); for (const p of l.slice(1)) seenPath.lineTo(p[0], p[1]); }
+  status("Loading " + NAME + ": the grown network");
+  NET = await load(DIR + "net.json", "json");
+  NAMES = await load(DIR + "names.json", "json").catch(() => null);
+  // the whole national network, one path per colour, for the map on the left
+  netPaths = new Map();
+  for (const l of NET.lines) {
+    const c = l.r ? Metro.RING : Metro.PAL[l.c % Metro.PAL.length];
+    let p = netPaths.get(c); if (!p) netPaths.set(c, p = new Path2D());
+    l.s.forEach((i, n) => n ? p.lineTo(NET.st[2 * i], NET.st[2 * i + 1]) : p.moveTo(NET.st[2 * i], NET.st[2 * i + 1]));
+  }
+  // each city's system (lines joined through shared stations) and the box it fills
+  const P = NET.lines.map((_, i) => i), f = x => P[x] === x ? x : (P[x] = f(P[x])), first = new Map();
+  NET.lines.forEach((l, i) => l.s.forEach(j => { if (first.has(j)) P[f(i)] = f(first.get(j)); else first.set(j, i); }));
+  const box = new Map();
+  NET.lines.forEach((l, i) => { const r = f(i); let b = box.get(r); if (!b) box.set(r, b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, n: 0 }); b.n++;
+    for (const j of l.s) { const x = NET.st[2 * j], y = NET.st[2 * j + 1]; b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); } });
+  SYS = { of: i => box.get(f(i)), all: [...box.values()] };
+  status("Loading " + NAME + ": satellite");
+  sat = await createImageBitmap(await load(DIR + "sat.jpg"));
+  status("");
+  for (const [nm] of PLACES) { const o = document.createElement("option"); o.value = nm; o.textContent = nm; $("place").append(o); }
+  goTo(QS.get("place") && PLACES.some(q => q[0] === QS.get("place")) ? QS.get("place") : PLACES[0][0], 1.6);
+  generate(!QS.has("v"));
+}
+
+const cellOf = (lat, lon) => {
+  let col = 0, row = 0, bc = 1e9, br = 1e9;
+  R.lon.forEach((v, i) => { if (Math.abs(v - lon) < bc) { bc = Math.abs(v - lon); col = i; } });
+  R.lat.forEach((v, i) => { if (Math.abs(v - lat) < br) { br = Math.abs(v - lat); row = i; } });
+  return [col, row];
+};
+const kpc = y => R.km_per_cell[Math.max(0, Math.min(R.km_per_cell.length - 1, Math.round(y)))];
+
+function goTo(name, zoomFrames) {
+  const p = PLACES.find(q => q[0] === name);
+  const [cx, cy] = cellOf(p[1], p[2]);
+  frame.cx = cx; frame.cy = cy; frame.name = name;
+  fitSystem();
+  centreView(zoomFrames);
+}
+// frame the whole system of the city nearest the frame's centre, with a little room around it
+function fitSystem(b) {
+  if (!b) {
+    let best = -1, bd = 1e9;
+    NET.lines.forEach((l, i) => { for (const j of l.s) { const d = Math.hypot(NET.st[2 * j] - frame.cx, NET.st[2 * j + 1] - frame.cy); if (d < bd) { bd = d; best = i; } } });
+    if (best < 0 || bd * kpc(frame.cy) > 10) return;
+    b = SYS.of(best);
+  }
+  frame.cx = (b.x0 + b.x1) / 2; frame.cy = (b.y0 + b.y1) / 2;
+  // the frame takes the system's own proportion (between 1:1.8 and 1.8:1), a little room around it
+  const k = kpc(frame.cy);
+  let w = Math.max(15, (b.x1 - b.x0) * k * 1.1), h = Math.max(15, (b.y1 - b.y0) * k * 1.1);
+  if (h > 1.8 * w) w = h / 1.8; if (w > 1.8 * h) h = w / 1.8;
+  // ?aspect=1.333 (print export): the frame takes the paper's proportion (height / width) instead, the system centred
+  const A = +QS.get("aspect");
+  if (A > 0) { if (h / w < A) h = A * w; else w = h / A; }
+  const f = Math.min(1, 160 / Math.max(w, h));
+  frame.S = Math.ceil(w * f / 5) * 5; frame.SY = Math.ceil(h * f / 5) * 5;
+  showSize();
+}
+const sizeText = () => frame.S === frame.SY ? frame.S + " km" : frame.S + " × " + frame.SY + " km";
+function showSize() { $("km").value = Math.min(160, Math.max(frame.S, frame.SY)); $("kmv").textContent = sizeText(); }
+function centreView(zoomFrames) {
+  // map as background: the frame is centred in the part of the map the floating sheet leaves open
+  const cv = $("map"), h = cv.clientHeight, pw = document.querySelector(".paper")?.offsetWidth || 0;
+  const w = Math.max(200, cv.clientWidth - pw - 32);
+  if (zoomFrames) view.s = Math.min(w / frame.S, h / frame.SY) * kpc(frame.cy) / (zoomFrames * 2.2);
+  view.ox = frame.cx - w / 2 / view.s; view.oy = frame.cy - h / 2 / view.s;
+  drawMap();
+}
+
+// ------------------------------------------------------------ map
+// sharper ground on the big map when zoomed in: z10 tiles over all of America (8 px a cell), then the z13 tiles
+// around the cities (Japan 32, America 64 px a cell). Drawn in world-cell units inside drawMap's transform.
+const mapImg = new Map(); let mapRedraw = 0;
+function mapLayer(x, w, h, dir, ox, oy, per, has) {
+  const c0 = view.ox, r0 = view.oy, c1 = view.ox + w / view.s, r1 = view.oy + h / view.s;
+  const tx0 = Math.floor((ox + per * c0) / 256), tx1 = Math.floor((ox + per * c1) / 256);
+  const ty0 = Math.floor((oy + per * r0) / 256), ty1 = Math.floor((oy + per * r1) / 256);
+  if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 700) return;
+  const sz = 256 / per + 0.02;
+  for (let ty = ty0; ty <= ty1; ty++) {
+    const row = has ? has.get(ty) : null; if (has && !row) continue;
+    for (let tx = tx0; tx <= tx1; tx++) {
+      if (row && !row.has(tx)) continue;
+      const key = dir + ty + "_" + tx; let im = mapImg.get(key);
+      if (!im) {
+        im = tileImage(dir + ty + "_" + tx, "jpg"); mapImg.set(key, im);
+        im.onload = () => { if (!mapRedraw) mapRedraw = requestAnimationFrame(() => { mapRedraw = 0; drawMap(); }); };
+      }
+      if (im.complete && im.naturalWidth) x.drawImage(im, (tx * 256 - ox) / per, (ty * 256 - oy) / per, sz, sz);
+    }
+  }
+}
+function mapTiles(x, w, h) {
+  if (US && Z13 && view.s > 1.6) mapLayer(x, w, h, "z10/", Z13.ox / 8, Z13.oy / 8, 8, null);
+  if (Z13 && view.s > (US ? 7 : 3.5)) mapLayer(x, w, h, "z13/", Z13.ox, Z13.oy, Z13.per, Z13.has);
+}
+function drawMap() {
+  const cv = $("map"), dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const x = cv.getContext("2d");
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.fillStyle = "#0b0f14"; x.fillRect(0, 0, w, h);
+  if (!sat) return;
+  x.save();
+  x.scale(view.s, view.s); x.translate(-view.ox, -view.oy);
+  x.imageSmoothingQuality = "high";
+  x.drawImage(sat, 0, 0);
+  mapTiles(x, w, h);
+  x.fillStyle = "rgba(5,8,12,.38)"; x.fillRect(0, 0, W.gw, W.gh);
+  // the grown network on the ground: everywhere a thin white hairline, so the country reads as one web;
+  // inside the frame each line in its poster colour (the same one it has on the map on the right), on a
+  // dark casing so it holds against the satellite
+  if (netPaths) {
+    x.lineJoin = "round"; x.lineCap = "round";
+    x.strokeStyle = "rgba(255,255,255,.34)"; x.lineWidth = Math.max(0.3, 1.1 / view.s);
+    for (const p of netPaths.values()) x.stroke(p);
+    if (G) {
+      const k = kpc(frame.cy), hx = frame.S / 2 / k, hy = frame.SY / 2 / k;
+      x.save();
+      x.beginPath(); x.rect(frame.cx - hx, frame.cy - hy, 2 * hx, 2 * hy); x.clip();
+      const cols = new Map(); for (const l of G.lines) if (!cols.has(l.nat)) cols.set(l.nat, l.colour);
+      const path = n => linePath.get(n) || (linePath.set(n, (() => { const p = new Path2D(), L = NET.lines[n]; L.s.forEach((j, i) => i ? p.lineTo(NET.st[2 * j], NET.st[2 * j + 1]) : p.moveTo(NET.st[2 * j], NET.st[2 * j + 1])); return p; })()), linePath.get(n));
+      x.strokeStyle = "rgba(0,0,0,.55)"; x.lineWidth = 5 / view.s;
+      for (const n of cols.keys()) x.stroke(path(n));
+      x.lineWidth = 2.6 / view.s;
+      for (const [n, c] of cols) { x.strokeStyle = c; x.stroke(path(n)); }
+      x.restore();
+    }
+  }
+  x.restore();
+  const hx = frame.S / 2 / kpc(frame.cy) * view.s, hy = frame.SY / 2 / kpc(frame.cy) * view.s;
+  const fx = (frame.cx - view.ox) * view.s, fy = (frame.cy - view.oy) * view.s;
+  x.fillStyle = "rgba(255,49,0,.07)"; x.fillRect(fx - hx, fy - hy, hx * 2, hy * 2);
+  x.strokeStyle = "#ff3100"; x.lineWidth = 2.5; x.strokeRect(fx - hx, fy - hy, hx * 2, hy * 2);
+  // handles: drag an edge or a corner to change the frame's size and proportion
+  x.fillStyle = "#ff3100";
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) x.fillRect(fx + a * hx - 4, fy + b * hy - 4, 8, 8);
+  x.font = "800 14px 'Helvetica Neue', Helvetica, Arial, sans-serif";
+  x.fillText(sizeText(), fx - hx, fy - hy - 10);
+}
+
+// ------------------------------------------------------------ ground -> lines -> diagram
+// The frame's piece of the network shown three ways in a row: the satellite ground alone, the lines
+// where they would run on that ground, then each line straightening into the system map.
+let anim = { raf: 0, timers: [] };
+function stopMorph() {
+  cancelAnimationFrame(anim.raf); anim.timers.forEach(clearTimeout); anim = { raf: 0, timers: [] };
+  $("satc").style.opacity = 0; $("stage").textContent = "";
+}
+function resample(pts, M) {
+  pts = pts.filter((p, i) => !i || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 1e-6);
+  if (pts.length < 2) return Array.from({ length: M }, () => (pts[0] || [0, 0]).slice());
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const out = [], T = cum[cum.length - 1];
+  for (let m = 0, z = 1; m < M; m++) {
+    const L = T * m / (M - 1); while (z < cum.length - 1 && cum[z] < L) z++;
+    const t = (L - cum[z - 1]) / ((cum[z] - cum[z - 1]) || 1), a = pts[z - 1], b = pts[z];
+    out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+  }
+  return out;
+}
+const poly = q => "M" + q.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" L");
+// sharp ground: the z13 satellite tiles the line model looked at (about 15 m a pixel), when this
+// machine has them (data/z13_index.json + z13/ next to the page); otherwise the small mosaic alone
+let Z13 = null, satTok = 0;
+// Online (any host but this machine, or ?online): the tiles come straight from the public servers they were
+// cached from, so the site itself carries only its own data. Sentinel-2 cloudless by EOX (CC BY-NC-SA 4.0);
+// water: EC JRC/Google Global Surface Water. Both send CORS headers, so the canvases stay readable.
+const ONLINE = !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || QS.has("online");
+const tileSrc = (key, ext) => {
+  if (!ONLINE) return key + "." + ext;
+  const [, d, y, x] = key.match(/^(\w+)\/(\d+)_(\d+)$/);
+  return d === "w12" ? `https://storage.googleapis.com/global-surface-water/tiles2021/occurrence/12/${x}/${y}.png`
+    : `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/${d.slice(1)}/${y}/${x}.jpg`;
+};
+const tileImage = (key, ext) => { const im = new Image(); if (ONLINE) im.crossOrigin = "anonymous"; im.src = tileSrc(key, ext); return im; };
+const tileImg = new Map();
+fetch(DIR + "z13_index.json").then(r => r.ok ? r.json() : null).then(j => {
+  if (!j) return;
+  Z13 = { ox: j.ox, oy: j.oy, per: j.per || 32, has: new Map(Object.entries(j.tiles).map(([y, xs]) => [+y, new Set(xs)])) };
+}).catch(() => {});
+function drawSat() {
+  const k = G.k, c = $("satc"), x = c.getContext("2d"), half = frame.S / 2 / k, halfY = frame.SY / 2 / k, tok = ++satTok;
+  // layers, coarse to sharp: the mosaic (1 px a cell), America's z10 tiles (8), the z13 tiles round the cities
+  const layers = [];
+  if (Z13 && US) layers.push({ dir: "z10/", ox: Z13.ox / 8, oy: Z13.oy / 8, per: 8, has: null });
+  if (Z13) layers.push({ dir: "z13/", ox: Z13.ox, oy: Z13.oy, per: Z13.per, has: Z13.has });
+  const jobs = layers.map(L => {
+    const X0 = L.per * (frame.cx - half) + L.ox, Y0 = L.per * (frame.cy - halfY) + L.oy, span = 2 * L.per * half, spanY = 2 * L.per * halfY, f = BOX / span, ims = [];
+    for (let ty = Math.floor(Y0 / 256); ty <= Math.floor((Y0 + spanY) / 256); ty++) {
+      const row = L.has ? L.has.get(ty) : null; if (L.has && !row) continue;
+      for (let tx = Math.floor(X0 / 256); tx <= Math.floor((X0 + span) / 256); tx++) {
+        if (row && !row.has(tx)) continue;
+        const key = L.dir + ty + "_" + tx;
+        let im = tileImg.get(key);
+        if (!im) { im = tileImage(key, "jpg"); tileImg.set(key, im); }
+        ims.push([im, BOX0 + (tx * 256 - X0) * f, BOX0 + (ty * 256 - Y0) * f, 256 * f + 0.6]);
+      }
+    }
+    return ims;
+  });
+  let queued = 0;
+  const paint = () => {
+    queued = 0; if (tok !== satTok) return;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    x.save(); x.scale(c.width / SHEETW, c.height / SHEETH); x.beginPath(); x.rect(BOX0, BOX0, BOX, BOXH); x.clip();
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+    x.drawImage(sat, frame.cx - half, frame.cy - halfY, half * 2, halfY * 2, BOX0, BOX0, BOX, BOXH);
+    for (const ims of jobs) for (const [im, a, b, w] of ims) if (im.complete && im.naturalWidth) x.drawImage(im, a, b, w, w);
+    x.restore();
+  };
+  paint();
+  for (const ims of jobs) for (const [im] of ims) if (!(im.complete && im.naturalWidth))
+    im.addEventListener("load", () => { if (!queued && tok === satTok) queued = requestAnimationFrame(paint); }, { once: true });
+}
+function morph(svg, LW) {
+  const paths = [...svg.querySelectorAll(".ln")], marks = { set opacity(v) { svg.querySelectorAll(".marks").forEach(m => { m.style.opacity = v; }); } }, today = svg.querySelector(".todayg");
+  const M = 90, geo = [], sch = [], fin = paths.map(p => p.getAttribute("d"));
+  G.lines.forEach(l => { geo.push(resample(l.st.map(s => P([s.x, s.y])), M)); sch.push(resample(l.path.map(P), M)); });
+  drawSat();
+  const sc = $("satc"), st = $("stage");
+  sc.style.transition = "none"; sc.style.opacity = 1;
+  marks.opacity = 0; if (today) today.style.opacity = 0;
+  paths.forEach((p, i) => { p.setAttribute("d", poly(geo[i])); p.setAttribute("stroke-width", LW * 0.55); p.style.visibility = "hidden"; });
+  st.textContent = "1 · The ground";
+  const later = (ms, f) => anim.timers.push(setTimeout(f, ms));
+  // 2: the lines draw on, where they run on the ground
+  later(900, () => {
+    st.textContent = "2 · The lines on the ground";
+    paths.forEach(p => { const L = p.getTotalLength(); p.style.transition = "none"; p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.style.visibility = ""; });
+    svg.getBoundingClientRect();
+    const gap = Math.min(0.08, 1.2 / paths.length);
+    paths.forEach((p, i) => { p.style.transition = `stroke-dashoffset 1s ease-out ${i * gap}s`; p.style.strokeDashoffset = 0; });
+  });
+  // 3: each line straightens into the diagram while the ground fades to paper
+  later(900 + 1000 + Math.min(1200, paths.length * 80) + 500, () => {
+    st.textContent = "3 · The diagram";
+    paths.forEach(p => { p.style.transition = "none"; p.style.strokeDasharray = "none"; p.style.strokeDashoffset = 0; });
+    const t0 = performance.now(), D = 1800, ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+    const step = now => {
+      const e = ease(Math.min(1, (now - t0) / D));
+      paths.forEach((p, i) => {
+        p.setAttribute("d", poly(geo[i].map((a, m) => [a[0] + (sch[i][m][0] - a[0]) * e, a[1] + (sch[i][m][1] - a[1]) * e])));
+        p.setAttribute("stroke-width", LW * (0.55 + 0.45 * e));
+      });
+      sc.style.opacity = 1 - e;
+      if (e < 1) anim.raf = requestAnimationFrame(step);
+      else {
+        paths.forEach((p, i) => p.setAttribute("d", fin[i]));
+        marks.opacity = 1; if (today) today.style.opacity = "";
+        later(1400, () => { st.textContent = ""; });
+      }
+    };
+    anim.raf = requestAnimationFrame(step);
+  });
+}
+
+// ------------------------------------------------------------ system map
+// a firm frame with a 6% white margin: the map lives in the inner box, lines stop at its edge
+// a fixed scale: PXKM sheet units a km (a 15 km frame gives an 880-wide box), so a bigger frame makes a bigger
+// sheet with the same type and line weights, not the same sheet with everything shrunk; margins 60 round the box
+const BOX0 = 60, PXKM = 880 / 15;
+let BOX = 880, BOXH = 880, SHEETW = 1000, SHEETH = 1000, CANS = 1;   // CANS: canvas pixels a sheet unit
+const SC = () => BOX / frame.S;
+const P = (p) => [BOX0 + BOX / 2 + p[0] * SC(), BOX0 + BOXH / 2 + p[1] * SC()];
+const inBox = p => p[0] >= BOX0 && p[0] <= BOX0 + BOX && p[1] >= BOX0 && p[1] <= BOX0 + BOXH;
+function sheetGeom() {
+  BOX = Math.round(PXKM * frame.S); BOXH = Math.round(PXKM * frame.SY); SHEETW = BOX + 120; SHEETH = BOXH + 120;
+  $("sys").setAttribute("viewBox", `0 0 ${SHEETW} ${SHEETH}`);
+  // the ground canvases stay at most 2400 px on their long side (water is drawn pixel by pixel)
+  // ?hd (print export): the ground at up to 3x the sheet, so it holds up on a big poster
+  CANS = QS.has("hd") ? Math.min(3, 7200 / Math.max(SHEETW, SHEETH)) : Math.min(1, 2400 / Math.max(SHEETW, SHEETH));
+  for (const id of ["under", "satc"]) { const c = $(id), w = Math.round(SHEETW * CANS), h = Math.round(SHEETH * CANS); if (c.width !== w) c.width = w; if (c.height !== h) c.height = h; }
+  fitSheet();
+}
+// the sheet as large as its place allows, at the frame's proportion
+function fitSheet() {
+  const sh = $("sheet"), wrap = sh.parentElement, cs = getComputedStyle(wrap);
+  const W0 = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const H0 = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  // "Full size": screen px a sheet unit as a 15 x 15 km sheet has when it fits, so type reads the same at any frame
+  const f = wrap.classList.contains("full") ? Math.min(W0, H0 > 50 ? H0 : 1e9) / 1000 : Math.min(W0 / SHEETW, (H0 > 50 ? H0 : 1e9) / SHEETH);
+  sh.style.aspectRatio = "auto"; sh.style.width = Math.floor(SHEETW * f) + "px"; sh.style.height = Math.floor(SHEETH * f) + "px";
+}
+function rpath(pts, r) {
+  pts = pts.filter((p, i) => !i || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 0.01);
+  if (pts.length < 2) return "";
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1], v = pts[i], b = pts[i + 1];
+    const l1 = Math.hypot(v[0] - a[0], v[1] - a[1]), l2 = Math.hypot(b[0] - v[0], b[1] - v[1]);
+    const d1 = Math.min(r, l1 / 2), d2 = Math.min(r, l2 / 2);
+    const p1 = [v[0] - (v[0] - a[0]) / l1 * d1, v[1] - (v[1] - a[1]) / l1 * d1], p2 = [v[0] + (b[0] - v[0]) / l2 * d2, v[1] + (b[1] - v[1]) / l2 * d2];
+    d += ` L${p1[0].toFixed(1)},${p1[1].toFixed(1)} Q${v[0].toFixed(1)},${v[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  const z = pts[pts.length - 1];
+  return d + ` L${z[0].toFixed(1)},${z[1].toFixed(1)}`;
+}
+function segHits(A, B) {
+  const out = [];
+  for (let i = 1; i < A.length; i++) for (let j = 1; j < B.length; j++) {
+    const p = A[i - 1], r = [A[i][0] - p[0], A[i][1] - p[1]], q = B[j - 1], s = [B[j][0] - q[0], B[j][1] - q[1]];
+    const den = r[0] * s[1] - r[1] * s[0]; if (Math.abs(den) < 1e-9) continue;
+    const t = ((q[0] - p[0]) * s[1] - (q[1] - p[1]) * s[0]) / den, u = ((q[0] - p[0]) * r[1] - (q[1] - p[1]) * r[0]) / den;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) out.push([p[0] + t * r[0], p[1] + t * r[1]]);
+  }
+  return out;
+}
+
+// rivers and lakes from JRC Global Surface Water (z12 tiles, ~38 m a pixel) where this machine has them
+// (installation/w12 -> data/countries/jrc_z12, fetched round the cities by jrc_water.py)
+const waterImg = new Map(); let underTok = 0;
+function drawUnder() {
+  // the ground warped exactly like the lines (same fisheye as Metro.schematic, inverted per pixel), so water
+  // sits where the lines expect it: pale blue sea, bays, lakes and rivers; "water and hills" also tints unbuildable land
+  const c = $("under"), cx = c.getContext("2d"), N = c.width, NH = c.height, sc = N / SHEETW, tok = ++underTok;
+  cx.fillStyle = "#fff"; cx.fillRect(0, 0, N, NH);
+  const mode = $("ground").value;
+  if (mode === "blank" || !G) return;
+  const k = G.k, half = frame.S / 2, halfY = frame.SY / 2, kf = SCHEM.fish || 1e-9, SCk = BOX / frame.S, hc = half / k, hcy = halfY / k;
+  const unf = (f, h) => { const v = Math.min(1, Math.abs(f) / h); return Math.sign(f) * h * v / (1 + kf - kf * v); };
+  const lerp = (arr, x, y) => {
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    const g = (a, b) => (a < 0 || b < 0 || a >= W.gw || b >= W.gh) ? 0 : (arr[b * W.gw + a] ? 1 : 0);
+    return (g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx) * (1 - fy) + (g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx) * fy;
+  };
+  // the JRC tiles under the frame, drawn into one small picture of the frame (in cell units: offset ox, scale per)
+  let wat = null;
+  if (Z13) {
+    const per = Z13.per / 2, ox = Z13.ox / 2, oy = Z13.oy / 2;
+    const X0 = per * (frame.cx - hc) + ox, Y0 = per * (frame.cy - hcy) + oy, span = 2 * per * hc, spanY = 2 * per * hcy, f = Math.min(1, 1400 / Math.max(span, spanY));
+    const M = Math.ceil(span * f), MY = Math.ceil(spanY * f), wc = document.createElement("canvas"); wc.width = M; wc.height = MY;
+    const wx = wc.getContext("2d"); let any = false, waiting = 0;
+    const cc = document.createElement("canvas"); cc.width = M; cc.height = MY; const cvx = cc.getContext("2d"); cvx.fillStyle = "#000";
+    for (let ty = Math.floor(Y0 / 256); ty <= Math.floor((Y0 + spanY) / 256); ty++)
+      for (let tx = Math.floor(X0 / 256); tx <= Math.floor((X0 + span) / 256); tx++) {
+        const r1 = Z13.has.get(2 * ty), r2 = Z13.has.get(2 * ty + 1);
+        if (!((r1 && (r1.has(2 * tx) || r1.has(2 * tx + 1))) || (r2 && (r2.has(2 * tx) || r2.has(2 * tx + 1))))) continue;
+        const key = ty + "_" + tx; let im = waterImg.get(key);
+        if (!im) { im = tileImage("w12/" + key, "png"); waterImg.set(key, im); }
+        if (im.complete) { if (im.naturalWidth) { wx.drawImage(im, (tx * 256 - X0) * f, (ty * 256 - Y0) * f, 256 * f + .5, 256 * f + .5); cvx.fillRect((tx * 256 - X0) * f, (ty * 256 - Y0) * f, 256 * f + .5, 256 * f + .5); any = true; } }
+        else { waiting++; im.addEventListener("load", () => { if (tok === underTok) { underTok++; requestAnimationFrame(drawUnder); } }, { once: true }); im.addEventListener("error", () => {}, { once: true }); }
+      }
+    if (any) wat = { d: wx.getImageData(0, 0, M, MY).data, cov: cvx.getImageData(0, 0, M, MY).data, M, MY, f, X0, Y0, per, ox, oy };
+  }
+  const covered = (x, y) => {   // is there a JRC tile here at all?
+    const u = Math.floor(((x * wat.per + wat.ox) - wat.X0) * wat.f), v = Math.floor(((y * wat.per + wat.oy) - wat.Y0) * wat.f);
+    return u >= 0 && v >= 0 && u < wat.M && v < wat.MY && wat.cov[(v * wat.M + u) * 4 + 3] > 0;
+  };
+  const jrc = (x, y) => {   // x, y in cells -> 0..1 water, bilinear
+    const u = ((x * wat.per + wat.ox) - wat.X0) * wat.f - .5, v = ((y * wat.per + wat.oy) - wat.Y0) * wat.f - .5;
+    const u0 = Math.floor(u), v0 = Math.floor(v), fu = u - u0, fv = v - v0, M = wat.M, MY = wat.MY, d = wat.d;
+    const g = (a, b) => { if (a < 0 || b < 0 || a >= M || b >= MY) return 0; const o = (b * M + a) * 4; return d[o + 3] > 110 && d[o + 2] > 128 ? 1 : 0; };
+    return (g(u0, v0) * (1 - fu) + g(u0 + 1, v0) * fu) * (1 - fv) + (g(u0, v0 + 1) * (1 - fu) + g(u0 + 1, v0 + 1) * fu) * fv;
+  };
+  const img = cx.createImageData(N, NH), d = img.data, i0 = Math.floor(BOX0 * sc), i1 = Math.ceil((BOX0 + BOX) * sc), j1 = Math.ceil((BOX0 + BOXH) * sc);
+  const gx = new Float32Array(N), mx = BOX0 + BOX / 2, my = BOX0 + BOXH / 2;
+  for (let i = 0; i < N; i++) gx[i] = frame.cx + unf(((i + .5) / sc - mx) / SCk, half) / k;
+  for (let j = 0; j < NH; j++) {
+    const gy = frame.cy + unf(((j + .5) / sc - my) / SCk, halfY) / k;
+    for (let i = 0; i < N; i++) {
+      const o = (j * N + i) * 4;
+      let r = 255, g = 255, b = 255;
+      if (i >= i0 && i < i1 && j >= i0 && j < j1) {
+        const land = lerp(W.land, gx[i] - .5, gy - .5);
+        let wa;
+        // where JRC is there it alone draws the water (sea, rivers, shores to ~38 m): the coarse land grid would
+        // swallow narrow land (Manhattan between its rivers); elsewhere the land grid gives sea and big lakes
+        if (wat && covered(gx[i], gy)) wa = Math.max(0, Math.min(1, (jrc(gx[i], gy) - 0.3) / 0.4));
+        else wa = Math.max(0, Math.min(1, (0.62 - land) / 0.24));
+        if (mode === "land" && wa < 1) { const h = Math.max(0, Math.min(1, (0.6 - lerp(W.build, gx[i] - .5, gy - .5)) / 0.2)) * (1 - wa); r -= 14 * h; g -= 15 * h; b -= 19 * h; }
+        r += (203 - r) * wa; g += (225 - g) * wa; b += (240 - b) * wa;
+      }
+      d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
+    }
+  }
+  cx.putImageData(img, 0, 0);
+}
+
+// the map's title: the place the frame was opened on, else the biggest town near the middle
+function mapName() {
+  if (frame.name) return frame.name;
+  if (!NAMES) return "";
+  const k = G.k; let best = null, bs = 0;
+  for (const t of NAMES.towns) {
+    const dx = (t[0] - frame.cx) * k, dy = (t[1] - frame.cy) * k;
+    if (Math.abs(dx) > frame.S / 2 || Math.abs(dy) > frame.SY / 2) continue;
+    const sc = t[3] / (1 + (Math.hypot(dx, dy) / (frame.S / 5)) ** 2);
+    if (sc > bs) { bs = sc; best = t[2]; }
+  }
+  return best || "";
+}
+
+function drawSystem(animate) {
+  const style = $("style").value;
+  const svg = $("sys"), LW = { ruler: 6.5, dots: 7, clean: 7, vignelli: 12 }[style], out = [];
+  const today = $("today").checked, F = n => n.toFixed(1);
+  out.push(`<defs><clipPath id="frclip"><rect x="${BOX0}" y="${BOX0}" width="${BOX}" height="${BOXH}"/></clipPath></defs>`);
+  out.push(`<g fill="none" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#frclip)">`);
+  if (today) {
+    out.push(`<g class="todayg fade" stroke="#a7a7a3" stroke-width="2" opacity=".55">`);
+    for (const l of G.seen) out.push(`<path d="${rpath(l.map(P), 0)}"/>`);
+    out.push(`</g>`);
+  }
+  G.lines.forEach(l => out.push(`<path class="ln" d="${rpath(l.path.map(P), 7)}" stroke="${l.colour}" stroke-width="${LW}"/>`));
+  out.push(`</g><g class="marks fade" stroke-linecap="butt" clip-path="url(#frclip)">`);
+  // stations, by style. Ticks as on the Beijing and New York maps: a short stub on one side of the line,
+  // in its colour; or a hollow dot (Tokyo, Paris); or a black dot (Vignelli); or none
+  const ink = "#282828";
+  if (style !== "clean") for (const l of G.lines) l.st.forEach((s, i) => {
+    if (s.lines.size > 1 || !l.at[i]) return;
+    if (i === 0 || i === l.st.length - 1) return;
+    const p = P(l.at[i].p), d = l.at[i].dir, nx = -d[1], ny = d[0];
+    if (!inBox(p)) return;
+    if (style === "ruler") out.push(`<line x1="${F(p[0] + nx * (LW / 2 - 0.5))}" y1="${F(p[1] + ny * (LW / 2 - 0.5))}" x2="${F(p[0] + nx * (LW / 2 + 4.5))}" y2="${F(p[1] + ny * (LW / 2 + 4.5))}" stroke="${l.colour}" stroke-width="2.6"/>`);
+    if (style === "dots") out.push(`<circle cx="${F(p[0])}" cy="${F(p[1])}" r="${F(LW * 0.45)}" fill="#fff" stroke="${l.colour}" stroke-width="2.2"/>`);
+    if (style === "vignelli") out.push(`<circle cx="${F(p[0])}" cy="${F(p[1])}" r="3.6" fill="#111"/>`);
+  });
+  // interchanges: a small white circle with a dark ring, only inside the frame
+  const ix = G.stations.filter(s => s.lines.size > 1).map(s => {
+    const l = G.lines[[...s.lines][0]], i = l.st.indexOf(s); return P(l.at[i] ? l.at[i].p : [s.x, s.y]);
+  }).filter(inBox);
+  for (const p of ix) out.push(style === "vignelli"
+    ? `<circle cx="${F(p[0])}" cy="${F(p[1])}" r="${F(LW * 0.6)}" fill="#111"/>`
+    : `<circle cx="${F(p[0])}" cy="${F(p[1])}" r="${F(LW / 2 + 2.6)}" fill="#fff" stroke="${ink}" stroke-width="1.9"/>`);
+  // station names, as on the Beijing and New York maps: small dark type with a white halo, set beside the
+  // station on the side its tick points to (else the other side); interchanges and ends first, then the rest
+  // while there is room. Names are real places near each station (names.json, GeoNames).
+  out.push(`</g><g class="marks fade names" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" fill="#2a2a2a" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">`);
+  if (NAMES) {
+    const fs = 10.5, boxes = [], dots = [];
+    const cands = [];
+    G.lines.forEach(l => l.st.forEach((s, i) => {
+      if (!l.at[i]) return;
+      const p = P(l.at[i].p); if (!inBox(p)) return;
+      dots.push(p);
+      const nm = NAMES.st[s.gi]; if (!nm) return;
+      const end = (i === 0 && l.endA) || (i === l.st.length - 1 && l.endB);
+      cands.push({ s, p, d: l.at[i].dir, nm, pr: (s.lines.size > 1 ? 10 + s.lines.size : 0) + (end ? 5 : 0) });
+    }));
+    cands.sort((a, b) => b.pr - a.pr);
+    const done = new Set();
+    const hit = (b) => b[0] < BOX0 + 2 || b[2] > BOX0 + BOX - 2 || b[1] < BOX0 + 2 || b[3] > BOX0 + BOXH - 2
+      || boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])
+      || dots.some(q => q[0] > b[0] - 3 && q[0] < b[2] + 3 && q[1] > b[1] - 3 && q[1] < b[3] + 3);
+    for (const c of cands) {
+      if (done.has(c.s)) continue;
+      const big = c.s.lines.size > 1, w = c.nm.length * fs * (big ? 0.6 : 0.56), off = LW / 2 + (big ? 6.5 : 7.5);
+      for (const sg of [1, -1]) {
+        const n = [-c.d[1] * sg, c.d[0] * sg], q = [c.p[0] + n[0] * off, c.p[1] + n[1] * off];
+        const anc = n[0] > 0.38 ? "start" : n[0] < -0.38 ? "end" : "middle";
+        const x0 = anc === "start" ? q[0] : anc === "end" ? q[0] - w : q[0] - w / 2;
+        const yb = n[1] > 0.38 ? q[1] + fs * 0.8 : n[1] < -0.38 ? q[1] - 1 : q[1] + fs * 0.36;
+        const b = [x0, yb - fs * 0.8, x0 + w, yb + 2];
+        if (hit(b)) continue;
+        boxes.push(b); done.add(c.s);
+        out.push(`<text x="${F(q[0])}" y="${F(yb)}" text-anchor="${anc}" font-size="${fs}"${big ? ' font-weight="700"' : ""}>${c.nm.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`);
+        break;
+      }
+    }
+  }
+  out.push(`</g><g class="marks fade">`);
+  // ends: where a line really ends inside the frame, a small hollow end and a rounded tag with its
+  // number set a little way out along the line's last direction; where it carries on past the frame,
+  // a small arrow in its colour in the margin
+  const LF = `font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700"`;
+  const used = [];
+  const tag = (p, v, l) => {
+    const lab = String(l.num), w = Math.max(21, lab.length * 8.4 + 11), h = 21;
+    const c = [p[0] + v[0] * (13 + w / 2 * Math.abs(v[0])), p[1] + v[1] * (13 + h / 2 * Math.abs(v[1]))];
+    if (used.some(u => Math.abs(u[0] - c[0]) < 22 && Math.abs(u[1] - c[1]) < 20)) return "";
+    used.push(c);
+    return `<rect x="${F(c[0] - w / 2)}" y="${F(c[1] - h / 2)}" width="${F(w)}" height="${h}" rx="4.5" fill="${l.colour}"/>`
+      + `<text x="${F(c[0])}" y="${F(c[1] + 4.8)}" text-anchor="middle" ${LF} font-size="13.5" fill="${(c => (299 * parseInt(c.slice(1, 3), 16) + 587 * parseInt(c.slice(3, 5), 16) + 114 * parseInt(c.slice(5, 7), 16)) / 1000 > 170)(l.colour) ? "#222" : "#fff"}">${lab}</text>`;
+  };
+  const lo = BOX0, hi = BOX0 + BOX, hiY = BOX0 + BOXH;
+  G.lines.forEach(l => {
+    if (l.ring) return;
+    const pts = l.path.map(P);
+    for (const fromEnd of [false, true]) {
+      const q = fromEnd ? pts.slice().reverse() : pts, real = fromEnd ? l.endB : l.endA;
+      if (q.length < 2) continue;
+      if (inBox(q[0])) {
+        if (!real) continue;
+        let k = 1; while (k < q.length - 1 && Math.hypot(q[k][0] - q[0][0], q[k][1] - q[0][1]) < 1) k++;
+        const a = Math.atan2(q[0][1] - q[k][1], q[0][0] - q[k][0]), o = Math.round(a / (Math.PI / 4)) * Math.PI / 4;
+        const v = [Math.round(Math.cos(o)), Math.round(Math.sin(o))];
+        out.push(`<circle cx="${F(q[0][0])}" cy="${F(q[0][1])}" r="${F(LW * 0.62)}" fill="#fff" stroke="${ink}" stroke-width="1.7"/>`);
+        out.push(tag(q[0], v, l));
+        continue;
+      }
+      let k = 1; while (k < q.length && !inBox(q[k])) k++;
+      if (k === q.length) continue;
+      const A = q[k], B = q[k - 1];
+      let t = 1;
+      for (const [v0, v1, lim] of [[A[0], B[0], lo], [A[0], B[0], hi], [A[1], B[1], lo], [A[1], B[1], hiY]])
+        if ((v1 - lim) * (v0 - lim) < 0) t = Math.min(t, (lim - v0) / (v1 - v0));
+      const X = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
+      const dx = X[0] - lo < 1 ? -1 : hi - X[0] < 1 ? 1 : 0, dy = dx ? 0 : (X[1] - lo < 1 ? -1 : 1);
+      const c = [X[0] + dx * 12, X[1] + dy * 12], px = -dy, py = dx;
+      out.push(`<path d="M${F(c[0] + dx * 9)},${F(c[1] + dy * 9)} L${F(c[0] + px * 8)},${F(c[1] + py * 8)} L${F(c[0] - px * 8)},${F(c[1] - py * 8)}Z" fill="${l.colour}"/>`);
+      const tp = dx ? [c[0] + dx * 24, c[1] + 5, "middle"] : [c[0] + 11, c[1] + dy * 4 + 5, "start"];
+      out.push(`<text x="${F(tp[0])}" y="${F(tp[1])}" text-anchor="${tp[2]}" ${LF} font-size="13" fill="${l.colour}">${l.num}</text>`);
+    }
+  });
+  out.push(`</g>`);
+  // the firm frame
+  out.push(`<rect x="${BOX0}" y="${BOX0}" width="${BOX}" height="${BOXH}" fill="none" stroke="#141414" stroke-width="2"/>`);
+  // the title, top right in the margin (the stage caption sits top left)
+  const title = mapName();
+  if (title) out.push(`<text x="${BOX0}" y="${BOX0 - 18}" text-anchor="start" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" font-size="26" fill="#141414">${title.replace(/&/g, "&amp;")} Metro<tspan font-weight="400" fill="#888" font-size="15" dx="10">imagined</tspan></text>`);
+  // a small key in the bottom margin
+  const ky = BOX0 + BOXH + 48, kf = `font-family='Helvetica Neue', Helvetica, Arial, sans-serif font-size="13" fill="#141414"`;
+  out.push(`<g class="key"><circle cx="${BOX0 + 8}" cy="${ky - 4}" r="6" fill="#fff" stroke="#141414" stroke-width="2.5"/><text x="${BOX0 + 20}" y="${ky}" ${kf}>Interchange</text>`
+    + `<circle cx="${BOX0 + 140}" cy="${ky - 4}" r="8" fill="#141414"/><text x="${BOX0 + 140}" y="${ky}" text-anchor="middle" font-family='Helvetica Neue', Helvetica, Arial, sans-serif font-weight="800" font-size="9" fill="#fff">1</text><text x="${BOX0 + 154}" y="${ky}" ${kf}>Line ends</text>`
+    + `<path d="M${BOX0 + 258},${ky - 4} L${BOX0 + 248},${ky - 11} L${BOX0 + 248},${ky + 3}Z" fill="#141414"/><text x="${BOX0 + 266}" y="${ky}" ${kf}>Carries on past the frame</text>`
+    + `<text x="${BOX0 + BOX}" y="${ky}" text-anchor="end" ${kf} fill="#777">${sizeText()}${SCHEM.fish ? ", centre enlarged" : ""}${$("ground").value !== "blank" ? " · water: EC JRC/Google" : ""}</text></g>`);
+  svg.innerHTML = out.join("");
+  stopMorph();
+  if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) morph(svg, LW);
+  // facts
+  const inF = s => Math.abs(s.x) < frame.S / 2 && Math.abs(s.y) < frame.SY / 2;
+  const km = G.lines.reduce((a, l) => a + l.st.slice(1).reduce((b, s, i) => b + (inF(s) && inF(l.st[i]) ? Math.hypot(s.x - l.st[i].x, s.y - l.st[i].y) : 0), 0), 0);
+  const nst = G.stations.filter(s => s.lines.size && inF(s)).length;
+  const lat = R.lat[Math.round(frame.cy)], lon = R.lon[Math.round(frame.cx)];
+  $("facts").innerHTML = "";
+  const h = document.createElement("h2"); h.textContent = mapName() || `${lat.toFixed(2)}° N, ${lon.toFixed(2)}° E`; $("facts").append(h);
+  if (mapName()) { const c = document.createElement("span"); c.className = "coord"; c.textContent = `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? "E" : "W"}`; $("facts").append(c); }
+  markPlace(frame.name);
+  for (const [v, t] of [[new Set(G.lines.map(l => l.nat)).size, "lines"], [nst, "stations"], [ix.length, "interchanges"], [Math.round(km), "km of track"]]) {
+    const s = document.createElement("span"), b = document.createElement("b"); b.textContent = v; s.append(b, t); $("facts").append(s);
+  }
+}
+
+let pending = 0;
+function generate(animate) {
+  if (!W) return;
+  sheetGeom();
+  G = Metro.crop(W, NET, frame);
+  const LW = { ruler: 6.5, dots: 7, clean: 7, vignelli: 12 }[$("style").value];
+  Metro.schematic(G, SCHEM.tol * frame.S, { ...SCHEM, gap: SCHEM.raw ? 0 : 0.95 * LW * frame.S / BOX });
+  drawUnder(); drawSystem(animate); drawMap();
+  window.__G = G; window.__ctx = { W, NET, frame, BOX, SCHEM, SHEETW, SHEETH }; window.__ready = (window.__ready || 0) + 1;
+}
+const soon = () => { if (pending) return; pending = requestAnimationFrame(() => { pending = 0; generate(false); }); };
+
+// ------------------------------------------------------------ interaction
+const cv = $("map");
+let drag = null;
+const toCell = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / view.s + view.ox, (e.clientY - r.top) / view.s + view.oy]; };
+cv.addEventListener("pointerdown", e => {
+  if (!W) return;
+  cv.setPointerCapture(e.pointerId); cv.classList.add("dragging");
+  const [x, y] = toCell(e), h = edgeAt(e);
+  const inFrame = Math.abs(x - frame.cx) < frame.S / 2 / kpc(frame.cy) && Math.abs(y - frame.cy) < frame.SY / 2 / kpc(frame.cy);
+  drag = { mode: h ? "size" : inFrame ? "frame" : "pan", ex: h ? h[0] : 0, ey: h ? h[1] : 0, x0: e.clientX, y0: e.clientY, cx: frame.cx, cy: frame.cy, ox: view.ox, oy: view.oy, moved: false };
+  $("hint").style.display = "none";
+});
+// which edge or corner of the frame is under the pointer: [-1|0|1, -1|0|1], or null
+function edgeAt(e) {
+  const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  const hx = frame.S / 2 / kpc(frame.cy) * view.s, hy = frame.SY / 2 / kpc(frame.cy) * view.s;
+  const fx = (frame.cx - view.ox) * view.s, fy = (frame.cy - view.oy) * view.s, T = 9;
+  const ex = Math.abs(sx - (fx - hx)) < T ? -1 : Math.abs(sx - (fx + hx)) < T ? 1 : 0;
+  const ey = Math.abs(sy - (fy - hy)) < T ? -1 : Math.abs(sy - (fy + hy)) < T ? 1 : 0;
+  if (ex && Math.abs(sy - fy) > hy + T) return null;
+  if (ey && Math.abs(sx - fx) > hx + T) return null;
+  return ex || ey ? [ex, ey] : null;
+}
+const CURS = { "-1,-1": "nwse-resize", "1,1": "nwse-resize", "1,-1": "nesw-resize", "-1,1": "nesw-resize", "1,0": "ew-resize", "-1,0": "ew-resize", "0,1": "ns-resize", "0,-1": "ns-resize" };
+cv.addEventListener("pointermove", e => {
+  if (!drag) { const h = W && edgeAt(e); cv.style.cursor = h ? CURS[h.join(",")] : ""; return; }
+  if (drag.mode === "size") {
+    // the frame grows or shrinks about its centre; each side between 10 and 200 km
+    const [x, y] = toCell(e), k = kpc(frame.cy), q = v => Math.max(10, Math.min(200, Math.round(v / 5) * 5));
+    if (drag.ex) frame.S = q(2 * Math.abs(x - frame.cx) * k);
+    if (drag.ey) frame.SY = q(2 * Math.abs(y - frame.cy) * k);
+    showSize(); drag.moved = true; drawMap(); soon(); return;   // same centre, so the title stays
+  }
+  const dx = (e.clientX - drag.x0) / view.s, dy = (e.clientY - drag.y0) / view.s;
+  if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 4) drag.moved = true;
+  if (drag.mode === "frame") { frame.cx = drag.cx + dx; frame.cy = drag.cy + dy; frame.name = ""; soon(); }
+  else { view.ox = drag.ox - dx; view.oy = drag.oy - dy; drawMap(); }
+});
+const up = e => {
+  if (!drag) return;
+  cv.classList.remove("dragging");
+  if (drag.mode === "pan" && !drag.moved) { const [x, y] = toCell(e); frame.cx = x; frame.cy = y; frame.name = ""; generate(true); }
+  else if (drag.mode === "frame" || drag.mode === "size") generate(true);
+  drag = null;
+};
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+const zoom = (f, sx, sy) => {
+  const r = cv.getBoundingClientRect(); sx = sx ?? r.width / 2; sy = sy ?? r.height / 2;
+  const cx = sx / view.s + view.ox, cy = sy / view.s + view.oy;
+  view.s = Math.max(0.12, Math.min(12, view.s * f)); view.ox = cx - sx / view.s; view.oy = cy - sy / view.s; drawMap();
+};
+cv.addEventListener("wheel", e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+$("zin").onclick = () => zoom(1.4); $("zout").onclick = () => zoom(1 / 1.4);
+$("place").onchange = e => { if (!e.target.value) return; goTo(e.target.value, 1.6); generate(true); e.target.value = ""; };
+$("random").onclick = () => {
+  // another city: a whole system, picked at random among those of 3 lines or more
+  const pool = SYS.all.filter(b => b.n >= 3), b = pool[Math.floor(Math.random() * pool.length)];
+  frame.name = ""; fitSystem(b); centreView(1.6); generate(true);
+};
+$("km").oninput = e => {   // the longer side follows the slider; the proportion stays
+  const v = +e.target.value, a = frame.SY / frame.S;
+  if (a <= 1) { frame.S = v; frame.SY = Math.max(5, Math.round(v * a / 5) * 5); } else { frame.SY = v; frame.S = Math.max(5, Math.round(v / a / 5) * 5); }
+  $("kmv").textContent = sizeText(); soon();
+};
+$("km").onchange = () => generate(true);
+$("today").onchange = () => drawSystem(false);
+$("style").onchange = () => generate(false);
+$("ground").onchange = () => drawUnder();
+$("replay").onclick = () => drawSystem(true);
+$("full").onclick = () => { const w = $("sheet").parentElement, on = w.classList.toggle("full"); $("full").textContent = on ? "Fit" : "Full size"; fitSheet(); };
+$("copy").onclick = async () => {
+  const s = $("sys").cloneNode(true);
+  s.setAttribute("width", String(SHEETW)); s.setAttribute("height", String(SHEETH));
+  s.querySelectorAll("[style]").forEach(n => n.removeAttribute("style"));
+  try { await navigator.clipboard.writeText(new XMLSerializer().serializeToString(s)); $("copy").textContent = "Copied"; }
+  catch (err) { $("copy").textContent = "Copy refused"; }
+  setTimeout(() => { $("copy").textContent = "Copy SVG"; }, 1800);
+};
+new ResizeObserver(() => drawMap()).observe(cv);
+new ResizeObserver(() => fitSheet()).observe($("sheet").parentElement);
+const route = () => document.body.classList.toggle("print", location.hash === "#print");
+addEventListener("hashchange", () => { route(); drawMap(); fitSheet(); }); route();
+start().catch(err => status("Could not load: " + err.message));
+}
+</script>
+</body>
+</html>
