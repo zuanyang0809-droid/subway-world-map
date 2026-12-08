@@ -281,8 +281,8 @@ header.top{align-items:stretch}
 #style,#ground,.tools label{display:none!important}
 /* the poster, then a thin bar with the place's name and an arrow that opens the information under it */
 .paper{grid-template-rows:minmax(0,1fr) auto auto}
-.infobtn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:12px;padding:0;border:0;border-top:2px solid #000;background:none;color:#000;cursor:pointer;font:700 18px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.02em}
-.infobtn .chev{width:9px;height:9px;margin-right:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .2s}
+.infobtn{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:44px;margin-top:12px;padding:0;border:0;border-top:2px solid #000;background:none;color:#000;cursor:pointer;font:700 18px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.02em}
+.infobtn .chev{width:9px;height:9px;margin-left:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .2s}
 .infobtn[aria-expanded=true] .chev{transform:translateY(2px) rotate(-135deg)}
 .infobtn:hover{color:var(--red)}
 .paper .cap{margin-top:0;padding-top:4px;border-top:0}
@@ -389,7 +389,7 @@ input[type=search]{cursor:text}
     </section>
     <section class="card paper" aria-label="System map of the framed area">
       <div class="media"><div class="sheetwrap"><div class="sheet" id="sheet"><canvas id="under" width="1000" height="1000"></canvas><canvas id="satc" width="1000" height="1000" style="opacity:0"></canvas><svg id="sys" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Metro system map"></svg><div id="stage" class="stage" aria-live="polite"></div></div></div></div>
-      <button id="infoBtn" class="infobtn" type="button" aria-expanded="false" aria-controls="info"><span id="infoName">Tokyo</span><span class="chev" aria-hidden="true"></span></button>
+      <button id="infoBtn" class="infobtn" type="button" aria-expanded="false" aria-controls="info"><span class="chev" aria-hidden="true"></span><span id="infoName">Tokyo</span></button>
       <div class="cap" id="info" hidden>
         <div class="facts" id="facts"><h2 id="pname">Tokyo</h2></div>
         <div class="tools">
