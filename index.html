@@ -431,7 +431,8 @@ const VARIANTS = {
 };
 const SCHEM = VARIANTS[QS.get("v")] || VARIANTS.snap2;   // the default: snapped, carrying straight on, stations where they are
 // ?c=nl: the Netherlands (data_nl/, built by usa.py with COUNTRY=nl, on Japan's 0.5 km grid)
-const CC = QS.get("c"), US = CC === "usa", NL = CC === "nl";
+// no ?c= opens America (?c=jp for Japan)
+const CC = QS.get("c") || "usa", US = CC === "usa", NL = CC === "nl";
 const DIR = US ? "data_usa/" : NL ? "data_nl/" : "data/", NAME = US ? "America" : NL ? "Netherlands" : "Japan", HERE_ID = US ? "toUS" : NL ? "toNL" : "toJP";
 // America's places in three groups, as the cities are today: no city rail at all (Austin has one commuter
 // line); light rail, streetcar, monorail or people mover only; a real metro (heavy rail). Within a group,
