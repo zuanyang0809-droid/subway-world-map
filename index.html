@@ -339,6 +339,7 @@ header.top{background:#fff;color:#000;border-bottom:1px solid #000}
 /* hover on the open or current item: black type on the red */
 .links #placesBtn[aria-pressed=true]:hover,.links #aboutBtn[aria-expanded=true]:hover,.links #searchBtn[aria-expanded=true]:hover,.logo[aria-expanded=true]:hover,.strip button[aria-current=true]:hover,.strip button[aria-current=true]:hover small{color:#000}
 .logo[aria-expanded=true]:hover .caret{border-top-color:#000}
+.logo{flex-direction:row!important;align-items:flex-end!important;gap:10px}.logo>span.words{display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left}.logo .words>span:last-child{display:flex;align-items:center;gap:8px}.logo .mark{flex:none;width:.95em;height:2.95em;margin-bottom:.12em;overflow:visible}.logo .mark path{stroke:var(--red)}.logo[aria-expanded=true] .mark path{stroke:#fff}.logo[aria-expanded=true]:hover .mark path{stroke:#000}
 /* the pointer in the site's red: a red arrow, and a red hand over anything that can be clicked or dragged */
 html,body{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%202V19L7.5%2014.8L10.5%2021.5L13.2%2020.3L10.3%2013.8H16.5Z%22%20fill%3D%22%23ff3100%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.4%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") 3 2,auto}
 button,a,select,label,input[type=range],.strip button,.searchpop li,#map{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M9%202.5c.8%200%201.5.7%201.5%201.5V10h.5V8.8c0-.8.7-1.4%201.5-1.4s1.5.6%201.5%201.4v1.7h.4v-.7c0-.8.7-1.4%201.5-1.4s1.4.6%201.4%201.4V11h.3c0-.8.6-1.3%201.4-1.3s1.5.6%201.5%201.4V16c0%203.3-2.6%206-6%206h-1.6c-1.8%200-3.4-.8-4.5-2.2L4%2015.3c-.5-.7-.4-1.6.3-2.1s1.6-.4%202.1.2L7.5%2015V4c0-.8.7-1.5%201.5-1.5z%22%20fill%3D%22%23ff3100%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.2%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") 9 3,pointer}
@@ -350,7 +351,7 @@ input[type=search]{cursor:text}
 <body>
 <div class="app">
   <header class="top">
-    <button id="menuBtn" class="logo" type="button" aria-expanded="false" aria-controls="menu"><span>subway</span><span>world map<span class="caret" aria-hidden="true"></span></span></button>
+    <button id="menuBtn" class="logo" type="button" aria-expanded="false" aria-controls="menu"><svg class="mark" viewBox="22 15 42 112" preserveAspectRatio="none" aria-hidden="true"><path d="M24.5,15 L24.5,37.5 L47.02,50.5 L47.02,59 L61.5,67.36 L61.5,127" fill="none" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span class="words"><span>subway</span><span>world map<span class="caret" aria-hidden="true"></span></span></span></button>
     <nav class="links" aria-label="Site">
       <button id="placesBtn" class="hbtn" type="button" aria-pressed="true">places</button>
       <div class="srch">
